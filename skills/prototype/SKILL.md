@@ -48,7 +48,9 @@ Before writing any code, list the set: a name and an axis for each. Names descri
 
 ### Phase 4 — Build the picker harness
 
-Two branches, by what exists:
+First use the project's shared prototype build and check entrypoints when it provides them. Keep round sources and configuration local; do not copy a build script or browser-check runner into each round. The shared checks do not replace exercising interactions specific to the design.
+
+If the project has no shared prototype harness, choose by what exists:
 
 - **In a project with a dev server** — an isolated route or page (`/prototypes/<slug>`, or the framework's equivalent), one file per variant plus a small harness file. Nothing imports from the prototype surface into production code.
 - **No project / static context** — a single self-contained HTML file (inline CSS/JS) the user can open directly in a browser.
