@@ -1,6 +1,6 @@
 # Maintaining these skills
 
-This repository is the authoritative source for the six skills under `skills/`.
+This repository is the authoritative source for the skills under `skills/`.
 Each directory contains its own `SKILL.md` with a matching frontmatter name and
 a description that tells a harness when to load it. Keep each usable alone:
 explain optional tools rather than assuming another private skill is installed.

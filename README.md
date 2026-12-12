@@ -1,9 +1,9 @@
 # Skills for clearer agent work
 
 [Agent Skills](https://agentskills.io/) by Jari Mustonen for improving agent
-instructions, clarifying documents, and turning meeting transcripts into
-readable accounts, plus a UI prototyping skill adapted from Emil Kowalski's
-collection.
+instructions, clarifying documents, turning meeting transcripts into
+readable accounts, and investigating screen recordings. The UI prototyping
+skill is adapted from Emil Kowalski's collection.
 
 ## Install
 
@@ -16,6 +16,7 @@ In [pi](https://pi.dev), the repository also works as a package:
 
 ## Skills
 
+- [back-to-bug](skills/back-to-bug/SKILL.md) — investigate a screen replay, recover fleeting UI messages and trace them to code. [Recorder setup and troubleshooting](skills/back-to-bug/setup.md).
 - [rethink-instructions](skills/rethink-instructions/SKILL.md) — replace procedural control with purpose, context, and reasons.
 - [rethink-document](skills/rethink-document/SKILL.md) — separate actual decisions from detail an agent invented, then rewrite with the user.
 - [fact-check-instructions](skills/fact-check-instructions/SKILL.md) — check tool, path, and workflow claims against current evidence.
