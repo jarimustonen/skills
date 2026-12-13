@@ -8,18 +8,27 @@ If given a saved `HOST:ID`, use it directly as `SRC` even when a remote path was
 
 Set `SRC` to the host label and the last token of the filename without `.mp4`, for example `local:ABC123`. For remote recordings the Mac decodes the video; only metadata and requested images travel over SSH.
 
-## Start with the most likely moments
+## Check the whole screen on every investigation
+
+Always inspect a full-screen contact sheet, even when `events` finds a convincing match. A layout defect already present in the first frame may never trigger a change. For a 60-second replay:
+
+```sh
+python3 "$B" sheet "$SRC" 0 3 > overview.jpg
+```
+
+Open the sheet with a vision tool. For other lengths, use the clip duration divided by 20 as the step. Compare the first frame and later views for unusually narrow columns, text wrapping one character per line, clipping, overlaps and large blank areas. Verify suspected defects with a native-resolution `frame` crop; thumbnails alone can make text look broken. Keep the overview private and report only relevant observations.
+
+## Check brief changes too
 
 ```sh
 python3 "$B" events "$SRC"
 ```
 
-The recording machine scans reduced-size frames and returns only timestamps and crop suggestions for up to two candidates. Start with the first candidate's `during` image. Take the arguments starting at `frame` (omit the label), review them, append them to `python3 "$B"` and redirect the result to a private PNG. Open it with a vision tool. Compare `before` and `after` for a match. `later` means no return was detected. Stop once you have the evidence; widen a crop if text is cut off.
+The recording machine scans reduced-size frames and returns only timestamps and crop suggestions for up to two candidates. Start with the first candidate's `during` image. Take the arguments starting at `frame` (omit the label), review them, append them to `python3 "$B"` and redirect the result to a private PNG. Open it with a vision tool. Compare `before` and `after` for a match. `later` means no return was detected. Widen a crop if text is cut off.
 
-`events` favors recent local changes that revert over scrolling or repeated activity. That's a heuristic, not error recognition. A tiny, low-contrast or full-screen change can be missed. If the shortlist is inconclusive, expand the shortlist with `python3 "$B" events "$SRC" --limit 6` or use `python3 "$B" changes "$SRC"` for chronological suggestions at five samples per second. For a busy screen, no candidates or an unavailable `events` filter, use a contact sheet:
+`events` favors recent local changes that revert over scrolling or repeated activity. That's a heuristic, not error recognition. A tiny, low-contrast or full-screen change can be missed. If the shortlist is inconclusive, expand the shortlist with `python3 "$B" events "$SRC" --limit 6` or use `python3 "$B" changes "$SRC"` for chronological suggestions at five samples per second. If the screen is busy or `events` yields no useful result, use the overview to choose a region and time for a finer sheet:
 
 ```sh
-python3 "$B" sheet "$SRC" 0 3 > overview.jpg
 python3 "$B" sheet "$SRC" 8 0.25 --crop 800 240 240 400 > detail.jpg
 python3 "$B" frame "$SRC" 11.5 --crop 800 240 240 400 > evidence.png
 ```
