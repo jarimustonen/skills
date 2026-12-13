@@ -241,6 +241,17 @@ def render(path, args):
         return events(path, args)
     if args.command == 'changes':
         return changes(path, args.source)
+    if args.command == 'overview':
+        # A freshly saved HOST:ID has no duration on the agent machine.
+        raw = sp.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                               '-show_entries', 'stream=duration', '-of', 'csv=p=0', str(path)])
+        try:
+            duration = float(raw)
+        except ValueError:
+            sys.exit('Unknown video duration; use sheet with an explicit interval.')
+        if not math.isfinite(duration) or duration <= 0:
+            sys.exit('Invalid video duration; use sheet with an explicit interval.')
+        args = argparse.Namespace(command='sheet', seconds=0, step=duration / 20, crop=None)
     seconds = args.seconds
     if not math.isfinite(seconds) or seconds < 0:
         raise ValueError('seconds must be finite and nonnegative')
@@ -267,6 +278,8 @@ def main():
     sub.add_parser('list')
     for name in ('save', 'status'):
         sub.add_parser(name).add_argument('host', nargs='?', help='configured recording Mac')
+    overview = sub.add_parser('overview', help='sample the entire clip into one 4x5 JPEG on stdout')
+    overview.add_argument('source', help='configured HOST:ID or local MP4 path')
     for name in ('sheet', 'frame', 'changes', 'events'):
         s = sub.add_parser(name)
         s.add_argument('source', help='configured HOST:ID or local MP4 path')

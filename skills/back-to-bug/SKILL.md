@@ -17,7 +17,7 @@ Append the configured host alias if the user identifies a different recording Ma
 
 If you are already the assigned investigator, follow [worker.md](worker.md) yourself. Do not start another worker.
 
-Otherwise, delegate the investigation to one worker in the affected repository by default. This keeps desktop images out of the parent conversation. Use a vision-capable model at the Terra or Sonnet level. With Taskfleet and the `worktree-spinoff` skill, use that workflow and the `sonnet` profile if configured. Otherwise use the host's normal subagent facility. If delegation is unavailable or the worker cannot access the recording, follow [worker.md](worker.md) directly.
+Otherwise, delegate the investigation to one worker in the affected repository by default. This keeps desktop images out of the parent conversation. Use a vision-capable model allowed by the user and available on this host. With Taskfleet and the `worktree-spinoff` skill, use that workflow; otherwise use the host's normal subagent facility. If delegation is unavailable, the worker hits a quota or cannot access the recording, follow [worker.md](worker.md) directly with the same clip. Never repeat the save.
 
 Give the worker the absolute path to [worker.md](worker.md), the user's description, any time or device clues, and the path to any supplied clip. A private temporary directory may not be visible to another process. Ask for findings and commands to reproduce the relevant crops, not repository edits or a ticket.
 

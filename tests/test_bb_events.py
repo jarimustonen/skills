@@ -25,6 +25,18 @@ class Replay(unittest.TestCase):
         return json.loads(sp.check_output([sys.executable, str(BB), 'events', str(self.clip),
                                            '--limit', str(limit), '--json']))
 
+    def test_overview_covers_short_clip_including_static_defect(self):
+        self.analyze(box(40, 20, '1', 20, 300), box(400, 40, 'gte(t,5)'))
+        jpg = sp.check_output([sys.executable, str(BB), 'overview', str(self.clip)])
+        pixels = sp.check_output(['ffmpeg', '-v', 'error', '-i', '-', '-pix_fmt', 'gray',
+                                  '-f', 'rawvideo', '-'], input=jpg)
+        self.assertEqual(len(pixels), 1280 * 900)
+        for n in range(20):
+            offset = (n // 4 * 180 + 30) * 1280 + n % 4 * 320
+            self.assertGreater(pixels[offset + 25], 180)
+        self.assertLess(pixels[30 * 1280 + 220], 60)
+        self.assertGreater(pixels[offset + 220], 180)
+
     def test_quiet_cursor_and_full_screen_motion(self):
         self.assertEqual(self.analyze(box(40, 40, 'mod(n,2)', 12, 16),
                                       box(0, 0, 'between(n,70,80)', 640, 360)), [])

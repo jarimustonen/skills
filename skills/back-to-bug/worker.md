@@ -10,21 +10,20 @@ Set `SRC` to the host label and the last token of the filename without `.mp4`, f
 
 ## Check the whole screen on every investigation
 
-Always inspect a full-screen contact sheet, even when `events` finds a convincing match. A layout defect already present in the first frame may never trigger a change. For a 60-second replay:
+Always inspect both the whole-screen overview and the local changes. A broken layout can be present from the start, while a brief flash can fall between overview samples. Run these in the private directory:
 
 ```sh
-python3 "$B" sheet "$SRC" 0 3 > overview.jpg
-```
-
-Open the sheet with a vision tool. For other lengths, use the clip duration divided by 20 as the step. Compare the first frame and later views for unusually narrow columns, text wrapping one character per line, clipping, overlaps and large blank areas. Verify suspected defects with a native-resolution `frame` crop; thumbnails alone can make text look broken. Keep the overview private and report only relevant observations.
-
-## Check brief changes too
-
-```sh
+python3 "$B" overview "$SRC" > overview.jpg
 python3 "$B" events "$SRC"
 ```
 
-The recording machine scans reduced-size frames and returns only timestamps and crop suggestions for up to two candidates. Start with the first candidate's `during` image. Take the arguments starting at `frame` (omit the label), review them, append them to `python3 "$B"` and redirect the result to a private PNG. Open it with a vision tool. Compare `before` and `after` for a match. `later` means no return was detected. Widen a crop if text is cut off.
+Open `overview.jpg` with a vision tool. It samples the whole clip in 20 tiles, left to right, top to bottom. If the duration is unknown, use `sheet` with an explicit interval. Keep the overview private.
+
+Before inspecting the flash, open a native-resolution view of the initial layout (`python3 "$B" frame "$SRC" 0 > initial.png`, cropped to the app when possible). Look for narrow columns, one-character line breaks, clipping, overlaps and large blank areas. Check suspicious regions against a later tile or crop. **Persistence is not evidence that the layout is correct.** Report readability problems separately from the flash even if the two are unrelated; distinguish visible symptoms from assumptions about intent.
+
+## Inspect the event crops
+
+`events` scans reduced-size frames and returns only timestamps and crop suggestions for up to two candidates. Start with the first candidate's `during` image. Take the arguments starting at `frame` (omit the label), review them, append them to `python3 "$B"` and redirect the result to a private PNG. Open it with a vision tool. Compare `before` and `after` for a match. `later` means no return was detected. Widen a crop if text is cut off.
 
 `events` favors recent local changes that revert over scrolling or repeated activity. That's a heuristic, not error recognition. A tiny, low-contrast or full-screen change can be missed. If the shortlist is inconclusive, expand the shortlist with `python3 "$B" events "$SRC" --limit 6` or use `python3 "$B" changes "$SRC"` for chronological suggestions at five samples per second. If the screen is busy or `events` yields no useful result, use the overview to choose a region and time for a finer sheet:
 
