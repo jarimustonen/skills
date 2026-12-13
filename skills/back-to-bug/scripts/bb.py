@@ -1,7 +1,10 @@
 """Save or decode on one recording Mac; return metadata or one image, never video."""
 import argparse
+import json
 import math
 import re
+import tempfile
+from collections import Counter
 from pathlib import Path
 import shlex
 import socket
@@ -30,7 +33,6 @@ def hosts():
 
 
 def control(command, host):
-    import json
     app = '/Applications/Back to Bug.app/Contents/MacOS/BackToBug'
     try:
         result = sp.run([app, command, '--json'], stdout=sp.PIPE, text=True, timeout=40)
@@ -63,11 +65,158 @@ def run(host, args):
     return sp.run(cmd, input=Path(__file__).read_bytes()).returncode
 
 
-def changes(path, source):
-    """Offer native-size crops for local changes, not a diagnosis."""
+def dimensions(path):
     dims = sp.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
                             '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', str(path)])
-    width, height = map(int, dims.split(b'x'))
+    return tuple(map(int, dims.split(b'x')))
+
+
+# Work at thumbnail resolution, but keep every decoded frame, including brief flashes.
+COLS, ROWS = 160, 90
+
+
+def regions(before, current):
+    """Group nearby changes without joining a distant cursor to a notification."""
+    cells = {}
+    for i, (a, b) in enumerate(zip(before, current)):
+        if abs(a - b) >= 30:
+            cells.setdefault((i % COLS // 4, i // COLS // 3), []).append(i)
+    if len(cells) > 400:  # widespread motion, e.g. scrolling
+        return
+    while cells:
+        cell, pixels = cells.popitem()
+        stack = [cell]
+        while stack:
+            x, y = stack.pop()
+            for u in range(x - 1, x + 2):
+                for v in range(y - 1, y + 2):
+                    group = cells.pop((u, v), None)
+                    if group:
+                        pixels.extend(group)
+                        stack.append((u, v))
+        if len(pixels) < 12:
+            continue
+        xs = [i % COLS for i in pixels]
+        box = min(xs), min(pixels) // COLS, max(xs) + 1, max(pixels) // COLS + 1
+        if box[2] - box[0] >= 7 and area(box) < COLS * ROWS / 3:
+            yield box, pixels
+
+
+def area(box):
+    return (box[2] - box[0]) * (box[3] - box[1])
+
+
+def overlaps(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return w > 0 and h > 0 and 2 * w * h >= min(area(a), area(b))
+
+
+def scan(stream):
+    previous = stream.read(COLS * ROWS)
+    active, completed = [], []
+    index = 0
+    while True:
+        frame = stream.read(COLS * ROWS)
+        if not frame:
+            break
+        index += 1
+        if len(frame) != COLS * ROWS:
+            sys.exit('Incomplete video frame; inspect a sheet instead.')
+        if frame == previous:
+            continue
+        for box, pixels in regions(previous, frame):
+            event = next((e for e in reversed(active) if overlaps(e['box'], box)), None)
+            if event is None:
+                sample = pixels[::max(1, len(pixels) // 64)]
+                active.append(dict(box=box, start=index, last=index, count=1,
+                                   baseline=[(i, previous[i]) for i in sample]))
+                continue
+            event['last'] = index
+            event['count'] += 1
+            baseline = event['baseline']
+            if sum(abs(frame[i] - value) < 20 for i, value in baseline) >= 0.7 * len(baseline):
+                active.remove(event)
+                completed.append(event)
+        previous = frame
+    return completed, active, index
+
+
+def events(path, args):
+    width, height = dimensions(path)
+    # Keep timestamps from the same decode, even for variable-rate screen recordings.
+    vf = f'scale={COLS}:{ROWS},format=gray,showinfo=checksum=0'
+    cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', str(path), '-map', '0:v:0',
+           '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-']
+    with tempfile.TemporaryFile() as log:
+        with sp.Popen(cmd, stdout=sp.PIPE, stderr=log) as proc:
+            closed, pending, last = scan(proc.stdout)
+        log.seek(0)
+        text = log.read().decode(errors='replace')
+    times = [float(t) for t in re.findall(r'\bpts_time:\s*(\S+)', text)]
+    if proc.returncode or len(times) != last + 1:
+        sys.exit('Cannot align decoded frames with timestamps. Try changes or sheet.\n' + text[-400:])
+
+    # Count repeat flashes in the same part of the screen (e.g. blinking indicators).
+    def location(e):
+        x, y, right, bottom = e['box']
+        return (x + right) // 16, (y + bottom) // 12
+
+    repeats = Counter(map(location, closed))
+
+    def rank(e):
+        # Prefer returns to baseline and quiet regions over persistent animation.
+        start = times[e['start']]
+        end = times[e['last']]
+        transient = e.get('returned') and end - start <= 10
+        noise = math.log2(e['count']) / 2 + math.log2(max(1, repeats[location(e)]))
+        return (3 if transient else 0) + start / max(times[-1], 0.001) - noise
+
+    for e in closed:
+        e['returned'] = True
+    selected = []
+    for e in sorted(closed + pending, key=rank, reverse=True):
+        if any(overlaps(e['box'], item['box']) and
+               (repeats[location(e)] > 4 or abs(times[e['start']] - times[item['start']]) < 2)
+               for item in selected):
+            continue
+        selected.append(e)
+        if len(selected) == args.limit:
+            break
+
+    def seek(i):
+        # Input -ss returns the first frame at or after the seek position.
+        return round(max(0, (times[i-1] + times[i]) / 2), 6) if i else 0
+
+    result = []
+    for e in selected:
+        x, y, right, bottom = e['box']
+        x = max(0, x * width // COLS - 80) // 2 * 2
+        y = max(0, y * height // ROWS - 50) // 2 * 2
+        w = min(width, math.ceil(right * width / COLS) + 80) // 2 * 2 - x
+        h = min(height, math.ceil(bottom * height / ROWS) + 50) // 2 * 2 - y
+        start = e['start']
+        returned = e.get('returned', False)
+        end = e['last'] if returned else last
+        middle = (start + end - 1) // 2 if returned else start
+        frames = {'before': seek(start - 1), 'during': seek(middle)}
+        if end > middle:
+            frames['after' if returned else 'later'] = seek(end)
+        result.append(dict(onset=times[start], returned=returned, crop=[w, h, x, y], frames=frames))
+    if args.json:
+        print(json.dumps(result))
+    elif not result:
+        print('No local candidates; inspect changes or sheet instead.')
+    else:
+        for n, item in enumerate(result, 1):
+            print(f"Candidate {n} at {item['onset']:.3f}s")
+            for label, t in item['frames'].items():
+                print(label, 'frame', shlex.quote(args.source), t, '--crop', *item['crop'])
+
+
+def changes(path, source):
+    """Offer native-size crops for local changes, not a diagnosis."""
+    width, height = dimensions(path)
     data = sp.check_output(['ffmpeg', '-nostdin', '-v', 'error', '-i', str(path), '-an',
                             '-vf', 'fps=5,tblend=all_mode=difference,bbox=min_val=48,metadata=print:file=-',
                             '-f', 'null', '-'], text=True)
@@ -88,6 +237,8 @@ def changes(path, source):
 
 
 def render(path, args):
+    if args.command == 'events':
+        return events(path, args)
     if args.command == 'changes':
         return changes(path, args.source)
     seconds = args.seconds
@@ -116,9 +267,13 @@ def main():
     sub.add_parser('list')
     for name in ('save', 'status'):
         sub.add_parser(name).add_argument('host', nargs='?', help='configured recording Mac')
-    for name in ('sheet', 'frame', 'changes'):
+    for name in ('sheet', 'frame', 'changes', 'events'):
         s = sub.add_parser(name)
         s.add_argument('source', help='configured HOST:ID or local MP4 path')
+        if name == 'events':
+            s.add_argument('--limit', type=int, default=2, choices=range(1, 11), help='candidate count (default: 2)')
+            s.add_argument('--json', action='store_true', help='emit crop and seek positions as JSON')
+            continue
         if name == 'changes':
             continue
         s.add_argument('seconds', type=float)
@@ -127,7 +282,6 @@ def main():
         s.add_argument('--crop', nargs=4, type=int, metavar=('W', 'H', 'X', 'Y'))
     args = p.parse_args()
     if sys.argv[0] == '-':
-        import json
         import plistlib
         if sys.platform != 'darwin':
             sys.exit('Replay discovery runs on macOS. See setup.md.')

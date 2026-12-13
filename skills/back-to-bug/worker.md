@@ -8,15 +8,15 @@ If given a saved `HOST:ID`, use it directly as `SRC` even when a remote path was
 
 Set `SRC` to the host label and the last token of the filename without `.mp4`, for example `local:ABC123`. For remote recordings the Mac decodes the video; only metadata and requested images travel over SSH.
 
-## Read the transitions
+## Start with the most likely moments
 
 ```sh
-python3 "$B" changes "$SRC"
+python3 "$B" events "$SRC"
 ```
 
-This suggests `frame` arguments in time order. Review the arguments, append them to `python3 "$B"`, and redirect each image to a different PNG. Open the images with a vision tool. If there are just a few, inspect them all. The shortest flash can be the bug. Widen the crop if text is cut off rather than guessing missing words.
+The recording machine scans reduced-size frames and returns only timestamps and crop suggestions for up to two candidates. Start with the first candidate's `during` image. Take the arguments starting at `frame` (omit the label), review them, append them to `python3 "$B"` and redirect the result to a private PNG. Open it with a vision tool. Compare `before` and `after` for a match. `later` means no return was detected. Stop once you have the evidence; widen a crop if text is cut off.
 
-When the screen is busy, locate the event on a contact sheet first. Also use a sheet when nothing was detected: `changes` compares pixels five times a second and can miss small or fast changes.
+`events` favors recent local changes that revert over scrolling or repeated activity. That's a heuristic, not error recognition. A tiny, low-contrast or full-screen change can be missed. If the shortlist is inconclusive, expand the shortlist with `python3 "$B" events "$SRC" --limit 6` or use `python3 "$B" changes "$SRC"` for chronological suggestions at five samples per second. For a busy screen, no candidates or an unavailable `events` filter, use a contact sheet:
 
 ```sh
 python3 "$B" sheet "$SRC" 0 3 > overview.jpg
