@@ -1,11 +1,19 @@
 ---
 name: back-to-bug
-description: Investigate a Back to Bug screen replay (“I saved a BB report”, “check my replay”, “tein BB-raportin”, “katso BB”) or help set up Back to Bug. Find the clip, recover short-lived UI messages and trace the symptom to code. Not for making demo videos.
+description: Save and investigate a just-seen screen bug immediately, even without a replay request (“näkyi bugi selaimessa äsken”, “äsken välähti virhe”, “the UI just glitched”). Also investigate saved Back to Bug replays (“tein BB-raportin”, “katso BB”, “check my replay”) or help set up the recorder. Not for general bug reports or demos.
 ---
 
 # Back to Bug
 
-A BB report is a screen recording of the moments **before** the user saved it, not a ticket. If the user needs help installing the recorder, saving a replay or reaching the recording Mac, see [setup.md](setup.md). An existing MP4 needs no recorder.
+**Fresh visible glitch, not already saved? Save first, yourself.** The rolling buffer expires while you ask questions, search code or start a worker. For a report about the user's own screen just now, immediately run this with the path relative to this skill resolved to an absolute path:
+
+```sh
+python3 scripts/bb.py save
+```
+
+Append the configured host alias if the user identifies a different recording Mac. Never guess a host or save on multiple screens. Pass the returned `HOST:ID` and path to the investigator below. If the result is uncertain, check `list` for a matching export before considering another save. If capture failed, say why and continue from available evidence. Don't start or pause recording to recover the past.
+
+**Skip capture** for an existing report or clip, a request not to record, an old or hypothetical symptom, setup help, or another person's screen. A BB report is a screen recording of the moments **before** the user saved it, not a ticket. If the user needs help installing the recorder, saving a replay or reaching the recording Mac, see [setup.md](setup.md). An existing MP4 needs no recorder.
 
 If you are already the assigned investigator, follow [worker.md](worker.md) yourself. Do not start another worker.
 

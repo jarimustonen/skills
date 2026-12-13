@@ -4,7 +4,7 @@ Do the investigation yourself. Use a private working directory for images. Set `
 
 ## Find the clip
 
-If given an MP4, set `SRC` to its absolute path and skip discovery. Otherwise run `python3 "$B" list`. It shows up to six recent recordings per configured Mac, their dimensions and durations. Match the filename's save time to the user's description. The computer running the agent may not be the one that recorded the bug. An unreachable Mac is not an empty folder.
+If given a saved `HOST:ID`, use it directly as `SRC` even when a remote path was also supplied. Never save again or substitute the newest clip. If given a local MP4, set `SRC` to its absolute path and skip discovery. Otherwise run `python3 "$B" list`. It shows up to six recent recordings per configured Mac, their dimensions and durations. Match the filename's save time to the user's description. The computer running the agent may not be the one that recorded the bug. An unreachable Mac is not an empty folder.
 
 Set `SRC` to the host label and the last token of the filename without `.mp4`, for example `local:ABC123`. For remote recordings the Mac decodes the video; only metadata and requested images travel over SSH.
 

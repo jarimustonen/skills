@@ -1,4 +1,4 @@
-"""Decode on the recording Mac; return metadata or one image, never video."""
+"""Save or decode on one recording Mac; return metadata or one image, never video."""
 import argparse
 import math
 import re
@@ -8,16 +8,50 @@ import socket
 import subprocess as sp
 import sys
 
-def hosts():
+def recording_macs():
     config = Path.home() / '.config/back-to-bug/hosts'
     if not config.exists():
         if sys.platform == 'darwin':
-            return ['local']
+            return ['local'], 'local'
         sys.exit(f'Provide a local MP4 or configure recording Macs in {config}. See setup.md.')
-    names = config.read_text().split()
+    entries = config.read_text().split()
+    defaults = [n[1:] for n in entries if n.startswith('*')]
+    if len(defaults) > 1:
+        sys.exit(f'Mark at most one default recording Mac in {config}.')
+    names = [n[1:] if n.startswith('*') else n for n in entries]
     if not names or not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', n) for n in names):
         sys.exit(f'Expected one SSH host alias per line in {config}.')
-    return names
+    default = defaults[0] if defaults else names[0] if len(names) == 1 else None
+    return names, default
+
+
+def hosts():
+    return recording_macs()[0]
+
+
+def control(command, host):
+    import json
+    app = '/Applications/Back to Bug.app/Contents/MacOS/BackToBug'
+    try:
+        result = sp.run([app, command, '--json'], stdout=sp.PIPE, text=True, timeout=40)
+    except (OSError, sp.TimeoutExpired) as error:
+        sys.exit(f'{error}. Check list and setup.md.')
+    if result.returncode:
+        print(result.stdout, file=sys.stderr)
+        sys.exit(result.returncode)
+    try:
+        report = json.loads(result.stdout)
+    except ValueError:
+        sys.exit('No CLI report. Check list and setup.md.')
+    if report.get('command') != command or report.get('status') != 'ok':
+        sys.exit('Unexpected CLI report. Check list and setup.md.')
+    if command == 'save':
+        path = Path(report.get('path') or '')
+        if not path.is_file() or path.suffix != '.mp4' or not path.stat().st_size:
+            sys.exit('Could not verify exported MP4. Check list before retrying.')
+        print(f'{host}:{path.stem.split()[-1]}', path)
+    else:
+        print(result.stdout.strip())
 
 
 def run(host, args):
@@ -80,6 +114,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('list')
+    for name in ('save', 'status'):
+        sub.add_parser(name).add_argument('host', nargs='?', help='configured recording Mac')
     for name in ('sheet', 'frame', 'changes'):
         s = sub.add_parser(name)
         s.add_argument('source', help='configured HOST:ID or local MP4 path')
@@ -95,6 +131,8 @@ def main():
         import plistlib
         if sys.platform != 'darwin':
             sys.exit('Replay discovery runs on macOS. See setup.md.')
+        if args.command in ('save', 'status'):
+            return control(args.command, args.host)
         prefs = sp.run(['defaults', 'export', 'app.backtobug.mac', '-'], stdout=sp.PIPE, stderr=sp.DEVNULL)
         settings = json.loads(plistlib.loads(prefs.stdout).get('settings', '{}')) if prefs.returncode == 0 else {}
         folder = Path(settings.get('folderPath') or Path.home() / 'Movies/Back to Bug')
@@ -113,6 +151,12 @@ def main():
         if len(matches) != 1:
             sys.exit('Expected one matching replay ID')
         render(matches[0], args)
+    elif args.command in ('save', 'status'):
+        names, default = recording_macs()
+        host = args.host or default
+        if host not in names:
+            p.error('Choose one configured recording Mac: ' + ', '.join(names))
+        sys.exit(run(host, [args.command, host]))
     elif args.command == 'list':
         verified = False
         for host in hosts():
