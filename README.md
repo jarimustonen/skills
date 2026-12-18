@@ -2,7 +2,7 @@
 
 [Agent Skills](https://agentskills.io/) by Jari Mustonen for improving agent
 instructions, clarifying documents, turning meeting transcripts into
-readable accounts, and investigating screen recordings. The UI prototyping
+readable accounts, investigating screen recordings, and working with signed-in websites. The UI prototyping
 skill is adapted from Emil Kowalski's collection.
 
 ## Install
@@ -22,6 +22,7 @@ In [pi](https://pi.dev), the repository also works as a package:
 - [fact-check-instructions](skills/fact-check-instructions/SKILL.md) — check tool, path, and workflow claims against current evidence.
 - [llm-skill-review](skills/llm-skill-review/SKILL.md) — review agent-directed prose through focused lenses and triage concrete findings.
 - [meeting-transcript](skills/meeting-transcript/SKILL.md) — preserve the raw transcript and write a readable, speaker-attributed account.
+- [signed-in-websites](skills/signed-in-websites/SKILL.md) — work in the user's signed-in browser and turn recurring workflows into scripts without automating away user approval. Install just this skill with `npx skills@latest add jarimustonen/skills --skill signed-in-websites`.
 - [prototype](skills/prototype/SKILL.md) — build several genuinely different versions of a UI piece behind a live picker. Adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills); its own [MIT license](skills/prototype/LICENSE) keeps the original copyright.
 
 [MIT License](LICENSE), except `skills/prototype`, which carries its own MIT
