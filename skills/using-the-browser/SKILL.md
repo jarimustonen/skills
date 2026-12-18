@@ -1,16 +1,19 @@
 ---
-name: signed-in-websites
-description: Help the user use signed-in websites when there is no suitable API. Use for reading account pages, retrieving documents, preparing forms, and carrying out authorized transactions, or for turning a recurring browser workflow into a reusable script. Prefer a site-specific skill when one exists. Not for public pages that can be fetched directly.
+name: using-the-browser
+description: Help the user operate websites through a browser, with or without sign-in. Use for interactive pages, forms, downloads, authorized transactions, and turning recurring browser work into reusable scripts. Prefer a site-specific skill when one exists. Not for tasks a direct fetch or suitable API can handle.
 ---
 
-# Working with signed-in websites
+# Using the browser
 
-Use the signed-in browser that the user's environment provides, where they can
-see what is happening and take over. Follow that browser tool's documentation
-for navigation, uploads, downloads and handoff. For example, in Open Habitat
-use the server browser in the Browser panel; `open-habitat skill print browser`
-explains how to operate it. This skill does not provide a browser or access to
-an existing login.
+Use a browser when the task needs the website's interface, whether that's a
+public interactive page or an account page. If a direct fetch or a suitable API
+can do the job, use that instead. When the task needs the user's login or
+participation, use the browser session they can see and take over.
+
+Follow the available browser tool's documentation for navigation, uploads,
+downloads and handoff. For example, in Open Habitat the server browser is in
+the Browser panel; `open-habitat skill print browser` explains how to operate
+it. This skill does not provide a browser or access to an existing login.
 
 ## Reuse what works
 
