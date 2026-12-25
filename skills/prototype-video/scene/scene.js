@@ -172,6 +172,7 @@
     });
     once('moment', c.moment, () => { $('count').textContent = `${c.moment + 1} / ${S.moments.length}`; $('moment').textContent = m.name; });
     once('things', beats.indexOf(b), () => {
+      $('things-title').style.visibility = b.things.length ? '' : 'hidden'; // a story may name no things
       $('things').innerHTML = b.things.map(([name, word, kind]) => `<li><span>${esc(name)}</span><b class="state" data-kind="${kind}">${esc(word)}</b></li>`).join('');
     });
     const k = pulse(at, b.swap, b.swap + 1.5, 0.3);
@@ -184,7 +185,7 @@
     const pick = S.directions.find((d) => d.id === S.choice.recommend);
     $('choice').innerHTML = `<span class="badge">${esc(L.prototype)}</span><p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div class="card" style="--hue: ${d.hue}">
       <h3 data-row="0"><b>${d.number}</b> · ${esc(d.name)}</h3><p class="axis" data-row="0">${esc(d.axis)}</p>
-      <dl><div data-row="1"><dt>${esc(L.wins)}</dt><dd>${esc(d.wins)}</dd></div><div data-row="2"><dt>${esc(L.costs)}</dt><dd>${esc(d.costs)}</dd></div><div data-row="3"><dt>${esc(L.tryIt)}</dt><dd>${esc(d.try)}</dd></div></dl></div>`).join('')}</div>
+      <dl>${[[L.wins, d.wins], [L.costs, d.costs], [L.tryIt, d.try]].map(([label, text], i) => (text ? `<div data-row="${i + 1}"><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>` : '')).join('')}</dl></div>`).join('')}</div>
       ${view ? `<p class="view" data-row="4"><b>${esc(L.view)}</b>${pick ? `${pick.number} · ${esc(pick.name)} (${esc(L.recommended)}). ` : ''}${esc(S.choice.because)}</p>` : ''}`;
   }
   const rows = [...document.querySelectorAll('#choice [data-row]')];

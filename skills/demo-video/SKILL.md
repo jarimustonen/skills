@@ -5,11 +5,13 @@ description: Make a short video that shows what a product does, from the product
 
 # Demo videos
 
-A demo video shows one thing a product does, in about half a minute, so that
-someone who has never seen the product understands what they could do with
-it. It is watched on a web page, beside the heading and text that introduce
-the feature, by a reader who chose to press play. It goes out under the
-product's name, so everything in it is true of the product as it ships.
+A demo video shows one thing a product does, so that someone who has never
+seen the product understands what they could do with it. It is watched on a
+web page, beside the heading and text that introduce the feature, by a reader
+who chose to press play and will leave when it stops telling them something.
+It goes out under the product's name, so everything in it is true of the
+product as it ships. What to show and how long to take are yours to settle
+from what the feature needs; what it may claim is not.
 
 The video is a scene: one HTML page that draws any moment when asked. The
 whole contract is `window.DURATION` in seconds and `window.seek(t)`, which
@@ -60,9 +62,12 @@ own, and an account shown by the UI is a role ("Your account").
 
 The viewer reads a caption while also watching what it describes, so a
 caption needs longer than reading alone would; `check-captions.mjs` holds the
-formula. It follows that half a minute has room for about five captions, that
-the action is timed to the caption and not the other way round, and that a
-caption stays the same through the whole of what it explains. A video that
+formula. It follows that the action is timed to the caption and not the
+other way round, that a caption stays the same through the whole of what it
+explains, and that a video's length is the sum of what it says: one small
+feature has come to about half a minute and five captions, and something that
+needs explaining takes what it takes. Past the point where a reader would
+stop, say less. A video that
 sits on a page under its own heading has no title or end card, because the
 page gives the title. A video shared without a page may end on one. The
 packer sets `window.LIVE_PAGE`, so one scene source serves both; the starter
@@ -81,17 +86,14 @@ once. Each step is one command, shown as a single dim line, and its output
 appears about a second after it. The output is the product's, word for word
 from a real run; where it is shortened, the cut is marked in the frame and
 named in the storyboard. A tool's own chatter in another language than the
-audience reads is left out, because it competes with the caption and the
-product's lines; the storyboard says so, and the frame marks only cuts in the
-product's own lines. A side panel may support the terminal, for instance showing
-what a command changed, but it changes at the same moment as the terminal
-line it belongs to, without highlights or holds of its own, so that it never
-asks to be watched separately.
+audience reads is left out and the storyboard says so. A side panel that
+shows what a command changed changes with the terminal line it belongs to,
+with no highlights or holds of its own, so that it never asks to be watched
+separately.
 
 Every input a command line shows is something the viewer has seen come
-about. `claim compute < trip.json` leaves the viewer asking what the file is
-and where it came from. Say first what is being done and from what, and show
-the command without the unexplained file when the product allows it.
+about: `claim compute < trip.json` leaves them asking what the file is, so
+say first what is being done and from what.
 
 **The camera** follows the subject, one move at a time, and each shot is
 measured live from the element it is about. Most camera faults come from that
@@ -110,20 +112,19 @@ camera pulls back before the new content arrives. Content that grows
 downward, a terminal or a chat, is framed from its lower edge, or the newest
 line ends up under the caption.
 
-On a page the scene plays in a loop, so its last frame leads back into its
-first.
+On a page the scene plays in a loop unless it sets `window.LOOP = false`, so
+its last frame leads back into its first.
 
 **Chapters.** Under the video on the page runs a bar split into the scene's
 chapters, each segment as wide as its chapter is long, with the chapter's
 name and the time below. Before play it is the video's contents: a reader
-sees what the video covers and picks the part they came for, and the demo
-starts there. During play it fills and seeks. So the chapters are designed
-with the storyboard, not left over from it: one per step a viewer would want
-to jump to, named in the viewer's words ("Missing receipt", not `missing`),
-short enough to read under a segment, and from 0 to the end without gaps.
-Five to ten fit a half-minute bar; `check-live.mjs` says how short is too
-short to pick. An end card is not a chapter. They are the scene's
-`window.CHAPTERS`, `[{label, start, end}]`.
+sees what the video covers and picks the part they came for. So the chapters
+are designed with the storyboard, not left over from it: one per step a
+viewer would want to jump to, named in the viewer's words ("Missing receipt",
+not `missing`), short enough to read under a segment, and from 0 to the end
+without gaps. A chapter too short to pick is of no use on the bar;
+`check-live.mjs` says where that is. An end card is not a chapter. They are
+the scene's `window.CHAPTERS`, `[{label, start, end}]`.
 
 ## The kit and the checks
 
@@ -149,10 +150,10 @@ node $S/check-camera.mjs <scene.html>
 node $S/check-words.mjs --words <names in the example content> <scene.html>
 ```
 
-Each script's header says what it reads, what its findings mean and which are
-notes rather than faults. A check gives a time, and a still at that time
-shows what is wrong there; the cause is often earlier, since a jump at one
-frame is usually a shot measured too soon.
+Each script's header says what it reads and which findings are notes rather
+than faults. A check gives a time, and a still at that time shows what is
+wrong there; the cause is often earlier, since a jump at one frame is usually
+a shot measured too soon.
 
 ## Rounds
 
@@ -166,10 +167,8 @@ shows the video as the page will, chapter bar included. How the directory
 reaches the reviewer is the project's to say; ask once if it does not.
 
 Each round costs the reviewer a full viewing, and their attention is the
-scarce thing in this work, so the checks run before every round. Where any
-reasonable choice would do, make it and say what you chose. A question is
-worth asking when its answer would change the video and you cannot tell which
-way the reviewer would go.
+scarce thing in this work, so the checks run before every round, and where
+any reasonable choice would do you make it and say what you chose.
 
 The report says what changed in answer to each note. It includes the caption
 table from `check-captions.mjs`, so timing can be judged without a stopwatch,
@@ -207,7 +206,7 @@ Its header says what it inlines; anything else stays a reference, and the
 file then works from disk beside its sources and fails on the page.
 `check-live.mjs` is how you find out: it runs the file the way a strict host
 does, draws every part of it once, and fails on anything that host refused;
-it also tests the chapters and the seeking the bar relies on. Images are inlined in full, so they decide
+it also tests the chapters and the seeking the bar relies on. Images decide
 the file's size, which the packer prints.
 
 The web MP4 is for places that cannot run a scene, such as mail or chat.
@@ -225,13 +224,12 @@ and hosts with a strict CSP are in `references/embed.md`.
 
 ## What the scripts need
 
-Node 18 or later, Playwright with a Chromium-family browser, and for the MP4,
-the sheet and the web copies `ffmpeg` on PATH. `scripts/_browser.mjs` says how
-Playwright and the browser are found and which environment variables point
-at them. If Playwright is not installed where you work, install it in a
-scratch directory and point `PLAYWRIGHT` at it; installing into the skill's
-own directory would travel with the skill.
+Node 18 or later, Playwright with a Chromium-family browser, and `ffmpeg` on
+PATH for the MP4, the sheet and the web copies. `scripts/_browser.mjs` says
+how Playwright and the browser are found. If Playwright is not installed
+where you work, install it in a scratch directory and point `PLAYWRIGHT` at
+it, since one installed in the skill's directory would travel with the skill.
 
-Scene sources belong in the project the video is for. Renders, stills and
-frame dumps go to scratch or the project's ignored output directory: they are
-large, and version control would carry them for good.
+Scene sources belong in the project the video is for; renders and stills go
+to scratch or an ignored directory, since version control would carry them
+for good.

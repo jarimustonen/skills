@@ -23,7 +23,8 @@ export default {
   // its reviewer, such as a bar that names the direction.
 
   // In picker order, with the picker's names. `open` is the direction's
-  // address; wins, costs and try are the last picture's three lines. A
+  // address; wins, costs and try are the last picture's lines, each left out
+  // by not writing it. A
   // direction with `today: true` is how it works now: it gets no number and no
   // card in the choice, so list it first and keep it out of the picker's
   // numbered variants, or the numbers on screen stop being the keys to press.
@@ -44,7 +45,8 @@ export default {
   // press) and the picture after it. `things` are what the side panel lists:
   // [what, what became of it as a word, kind], where kind colours the word
   // (ok, stop, gone, moved, wait, ask, none). A beat without a caption keeps
-  // the one before it; a beat without things keeps those.
+  // the one before it; a beat without things keeps those, and a story may
+  // name none. A moment need not show every direction.
   //
   // What a beat can do: click: 'selector', type: ['selector', 'text'],
   // hover: 'selector', press: 'Escape', wait: 3000 for something that comes by
@@ -86,8 +88,9 @@ export default {
       ] } },
   ],
 
-  // The last picture. `recommend` and `because` are the maker's view and are
-  // marked as such; leave them out when there is none.
+  // The last picture, if the video ends on a choice; a story without `choice`
+  // ends on its last take. `recommend` and `because` are the maker's view and
+  // are marked as such; leave them out when there is none.
   choice: {
     question: 'One thing is yours to choose: ask before deleting, or let people undo?',
     recommend: 'undo',

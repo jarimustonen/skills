@@ -71,7 +71,7 @@ if (opt.inline) {
   holder = `<div id="try-frame-slot"></div><script type="application/json" id="try-source">${json(end < 0 ? source + listener : source.slice(0, end) + listener + source.slice(end))}</` + 'script>';
 }
 const tryIt = `<section class="now" aria-live="off"><p class="now-where"><b id="now-direction"></b><span id="now-moment"></span></p><p id="now-caption"></p><ul id="now-things"></ul></section>
-${words.choice ? `<section class="choice"><h2>${esc(words.choice.question)}</h2><div class="cards">${words.choice.cards.map((c) => `<article style="--hue: ${esc(c.hue)}"><h3>${esc(c.name)}</h3><p>${esc(c.axis)}</p><dl><dt>${esc(words.choice.wins)}</dt><dd>${esc(c.wins)}</dd><dt>${esc(words.choice.costs)}</dt><dd>${esc(c.costs)}</dd><dt>${esc(words.choice.tryIt)}</dt><dd>${esc(c.try)}</dd></dl></article>`).join('')}</div>${words.choice.says ? `<details><summary>${esc(words.choice.view)}</summary><p>${esc(words.choice.says)}</p></details>` : ''}</section>` : ''}
+${words.choice ? `<section class="choice"><h2>${esc(words.choice.question)}</h2><div class="cards">${words.choice.cards.map((c) => `<article style="--hue: ${esc(c.hue)}"><h3>${esc(c.name)}</h3><p>${esc(c.axis)}</p><dl>${[[words.choice.wins, c.wins], [words.choice.costs, c.costs], [words.choice.tryIt, c.try]].map(([label, text]) => (text ? `<dt>${esc(label)}</dt><dd>${esc(text)}</dd>` : '')).join('')}</dl></article>`).join('')}</div>${words.choice.says ? `<details><summary>${esc(words.choice.view)}</summary><p>${esc(words.choice.says)}</p></details>` : ''}</section>` : ''}
 <section class="try">
 <p><span>${esc(words.tryHere)}</span>${shown.map((d) => `<button type="button" data-try="${d}">${esc(names[d])}</button>`).join('')}</p>
 ${holder}

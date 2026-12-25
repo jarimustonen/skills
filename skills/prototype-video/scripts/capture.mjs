@@ -9,7 +9,7 @@
 // every style rule in force. The scene shows those captures in frames of the
 // prototype's own size, so the video's pictures are the prototype's markup
 // and CSS, laid out again by the browser, and not drawings of it. What a
-// capture cannot carry is said in SKILL.md.
+// capture cannot carry is said in ../making.md.
 //
 // <scene-dir> gets scene.html, scene.css, scene.js (from ../scene), the video
 // skill's scene-kit.*, and shots.js with the story and the captures. Render,
