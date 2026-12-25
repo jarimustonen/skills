@@ -35,7 +35,7 @@ const { launch } = await import(pathToFileURL(join(videoSkill, 'scripts/_browser
 
 const story = (await import(`${pathToFileURL(resolve(storyFile)).href}?${Date.now()}`)).default;
 const KINDS = ['ok', 'wait', 'stop', 'gone', 'moved', 'ask', 'none'];
-const ACTS = ['click', 'type', 'press', 'hover', 'wait'];
+const ACTS = ['click', 'type', 'press', 'hover', 'wait', 'call'];
 
 // ---------- What the story must say before a browser is worth starting ----------
 {
@@ -46,7 +46,7 @@ const ACTS = ['click', 'type', 'press', 'hover', 'wait'];
   for (const d of story.directions) if (!d.id || !d.name || d.open == null) bad.push(`a direction needs id, name and open (${JSON.stringify(d.id ?? d.name)})`);
   for (const m of story.moments) {
     if (!m.id || !m.name) bad.push('a moment needs id and name');
-    const shown = ids.filter((id) => m[id]);
+    const shown = [...ids, 'all'].filter((id) => m[id]);
     if (!shown.length) bad.push(`moment ${m.id} shows no direction`);
     for (const id of shown) {
       const beats = m[id].beats ?? [];
@@ -90,7 +90,7 @@ const take = (page) => page.evaluate(() => {
     const text = rules.map((r) => r.cssText).join('\n').replace(/url\((["']?)([^)"']+)\1\)/g, (m, q, u) => (/^(data:|#)/.test(u) ? m : `url("${abs(u, s.href || document.baseURI)}")`));
     return s.media?.mediaText ? `@media ${s.media.mediaText} {\n${text}\n}` : text;
   };
-  const css = [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].filter((s) => !s.disabled).map(sheet).join('\n');
+  const css = [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].filter((s) => !s.disabled).map(sheet);
   const root = document.documentElement, copy = root.cloneNode(true);
   const real = root.querySelectorAll('*'), twin = copy.querySelectorAll('*');
   real.forEach((el, i) => {
@@ -127,22 +127,37 @@ const inlineBody = (html) => html.replace(/(<img\b[^>]*?\bsrc=")((?:file|https?)
 const browser = await launch();
 const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
 const styles = [], chapters = [], problems = [];
+// Style sheets are kept one by one and shared by every picture that has the
+// same one, since a sheet with fonts in it is large and rarely changes.
+const picture = async (page) => {
+  const shot = await take(page);
+  for (const l of shot.lost) lost.add(l);
+  const style = shot.css.filter(Boolean).map((text) => { const css = inlineCss(text); const i = styles.indexOf(css); return i < 0 ? styles.push(css) - 1 : i; });
+  return { attrs: shot.attrs, body: inlineBody(shot.body), style, scroll: shot.scroll };
+};
 const act = async (page, beat) => {
   const kind = ACTS.find((a) => beat[a]);
   if (kind === 'press') return { kind, rect: null, run: () => page.keyboard.press(beat.press) };
   if (kind === 'wait') return { kind, rect: null, run: () => page.waitForTimeout(beat.wait) };
+  if (kind === 'call') return { kind, rect: null, run: () => page.evaluate(beat.call) };
   const [selector, text] = kind === 'type' ? beat.type : [beat[kind]];
   const target = page.locator(selector).first();
   if (!(await target.count())) throw new Error(`nothing matches ${selector}`);
+  // A control out of sight is scrolled to first, as a person would, and that
+  // picture is kept, so the pointer travels over the page as it then stands.
+  const at = () => page.evaluate(() => [...document.querySelectorAll('*')].reduce((sum, e) => sum + e.scrollTop + e.scrollLeft, scrollX + scrollY));
+  const was = await at();
   await target.scrollIntoViewIfNeeded();
+  const scrolled = (await at()) !== was;
   const b = await target.boundingBox();
   if (!b) throw new Error(`${selector} is not visible`);
   const run = kind === 'click' ? () => target.click() : kind === 'hover' ? () => target.hover() : () => target.fill(text);
-  return { kind, rect: { x: b.x, y: b.y, w: b.width, h: b.height }, text, run };
+  return { kind, rect: { x: b.x, y: b.y, w: b.width, h: b.height }, text, run, scrolled };
 };
 try {
   for (const [mi, moment] of story.moments.entries()) {
-    for (const [di, direction] of story.directions.entries()) {
+    // What is the same in every direction is told once, before the takes: `all`.
+    for (const [di, direction] of [[-1, { id: 'all', open: story.directions[0].open }], ...story.directions.entries()]) {
       const part = moment[direction.id];
       if (!part) continue;
       const where = `${moment.id}/${direction.id}`;
@@ -156,18 +171,19 @@ try {
       for (const [bi, beat] of part.beats.entries()) {
         let did = null;
         try {
-          if (bi) { const a = await act(page, beat); did = { kind: a.kind, rect: a.rect, text: a.text }; await a.run(); await settle(page, beat.settle ?? part.settle); }
+          if (bi) {
+            const a = await act(page, beat);
+            did = { kind: a.kind, rect: a.rect, text: a.text, before: a.scrolled ? await picture(page) : null };
+            await a.run(); await settle(page, beat.settle ?? part.settle);
+          }
         } catch (e) { throw new Error(`${where} beat ${bi + 1}: ${e.message.split('\n')[0]}`); }
         let look = null;
         if (beat.look) { const b = await page.locator(beat.look).first().boundingBox().catch(() => null); if (!b) throw new Error(`${where} beat ${bi + 1}: look ${beat.look} is not on the page`); look = { x: b.x, y: b.y, w: b.width, h: b.height }; }
-        const shot = await take(page);
-        for (const l of shot.lost) lost.add(l);
-        const css = inlineCss(shot.css);
-        let style = styles.indexOf(css);
-        if (style < 0) style = styles.push(css) - 1;
-        beats.push({ caption: beat.caption ?? null, things: beat.things ?? null, act: did, look, shot: { attrs: shot.attrs, body: inlineBody(shot.body), style, scroll: shot.scroll } });
+        beats.push({ caption: beat.caption ?? null, things: beat.things ?? null, act: did, look, shot: await picture(page) });
       }
-      chapters.push({ moment: mi, direction: di, address: open, beats });
+      // `call` reaches the same place in a page that is already open, for a
+      // page that cannot be given an address (one held inline in another).
+      chapters.push({ moment: mi, direction: di, address: open, calls: [part.call ?? [direction.call, moment.call]].flat().filter(Boolean), beats });
       await page.close();
       console.log(`${where}: ${beats.length} picture${beats.length > 1 ? 's' : ''}`);
     }
@@ -195,6 +211,6 @@ const data = {
 };
 const js = `window.STORY = ${JSON.stringify(data)};\n`;
 writeFileSync(join(outDir, 'shots.js'), js);
-console.log(`${join(outDir, 'scene.html')}: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.beats.length, 0)} pictures, shots.js ${(Buffer.byteLength(js) / 1e6).toFixed(1)} MB`);
+console.log(`${join(outDir, 'scene.html')}: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.beats.reduce((k, b) => k + 1 + (b.act?.before ? 1 : 0), 0), 0)} pictures, ${styles.length} style sheets, shots.js ${(Buffer.byteLength(js) / 1e6).toFixed(1)} MB`);
 if (lost.size) console.log(`note: the pictures lack ${[...lost].join('; ')}. Look at the stills beside the prototype.`);
 if (outside.size) console.log(`note: ${outside.size} file(s) are fetched from the network when the scene runs, so a packed copy will not pass check-live:\n  ${[...outside].slice(0, 5).join('\n  ')}`);

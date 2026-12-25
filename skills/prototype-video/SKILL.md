@@ -50,7 +50,9 @@ the same starting state in each. The order is situation by situation, the
 directions one after another inside it, because a difference is seen when one
 thing changes and the rest stays. Going direction by direction suits only
 directions that share no moments, and then the video says so. A situation
-that looks the same in all directions is cut. When the round replaces
+that looks the same in all directions is not repeated: cut it, or, when the
+viewer needs it to understand what is being chosen, tell it once as a take
+marked as the same in every direction, before the takes that differ. When the round replaces
 something that exists and the prototype can show it, how it works today is
 the first take of a situation, marked as today.
 
@@ -88,17 +90,27 @@ favourite out of its table for the same reason it is kept out of the chapters
 here. If what would decide it is a fact nobody has yet, say that instead.
 
 **Length.** Count about five seconds for each step a direction takes in a
-situation, because a caption is read while its picture is watched. Three directions in
-three situations come to about two minutes with the choice, and that is the
-most a single viewing carries. When it is longer, cut a situation; shortening
+situation, because a caption is read while its picture is watched. Three
+directions in two situations of a few steps, with one thing told once and the
+choice, come to a little over two minutes, and that is the most a single
+viewing carries. When it is longer, cut a situation; shortening
 the reading time gives a video that has to be watched twice.
 
-**Small screens.** The prototype is opened at a size you choose and enlarged
-to fill its part of the frame, which is about 1230 × 764. The smallest width
-and height at which the difference still shows are what make its own words
-readable; a tall phone-shaped size is held back by its height, and then a
+**Reading it.** The prototype is opened at a size you choose and enlarged to
+fill its part of the frame, which is about 1230 × 764. The smallest width and
+height at which the difference still shows are what make its own words
+readable. A real product page still has small text at that size, so a take
+opens on the whole page, for the viewer to see where they are, and then a
 beat's `look` brings the part that matters closer. What decides the matter is
-in the caption and the state words, never only in the prototype's small text.
+in the caption and the state words, never only in the prototype's text.
+
+On a phone held upright the frame is a few centimetres wide and nothing in it
+can be read. The page therefore sets the same captions and state words in its
+own type under the video, following it, so that the picture shows where
+things happen and the words below say what. That comes from the story with
+nothing more to maintain. A picture that is itself readable upright would
+need a scene in portrait, laid out and checked separately; make one only when
+the chooser will look nowhere else.
 
 ## From a round to a video
 
@@ -146,7 +158,9 @@ only the side panel and the captions would still get the difference.
 ## What the round has to offer
 
 Capturing needs each direction to have an address, which the picker gives
-(`?v=2`), and it reaches a state by clicking as a person would. A situation
+(`?v=2`), and it reaches a state by clicking as a person would. A theme chosen
+by address (`&theme=dark`) is captured the same way; the frame around the
+picture keeps its own plain look. A situation
 several steps deep is better opened directly, which is why `prototype` asks
 for the moments worth judging to have addresses too. A moment opened that way
 has to be as live as one reached by hand, with its timers running, because the
@@ -160,8 +174,11 @@ situation, and under it the prototype itself. A button for each direction
 opens the prototype in the situation the video is showing and pauses the
 video. It takes the round as one self-contained HTML file, which it copies
 beside the page so that the two are delivered as one directory, or as an
-address the chooser can reach, for a round that lives on a dev server. That
-page is what the chooser gets. The MP4 is for where a page cannot go, such as
+address the chooser can reach, for a round that lives on a dev server. Where
+the page has to be a single file that frames no address, as inside an app's
+sandboxed view, `--inline` carries the prototype in the page; a page held
+that way has no address of its own, so each take then names the `call` that
+reaches it. That page is what the chooser gets. The MP4 is for where a page cannot go, such as
 a message, and then the picker's address goes with it.
 
 ## The next round

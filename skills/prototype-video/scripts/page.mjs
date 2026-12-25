@@ -4,13 +4,16 @@
 // picker in the situation the video is showing. The video tells which
 // direction is worth trying; the buttons make trying it one press.
 //
-//   node page.mjs <scene-dir> <prototype> <out-dir> [--video-skill <dir>]
+//   node page.mjs <scene-dir> <prototype> <out-dir> [--inline] [--video-skill <dir>]
 //
 // <scene-dir> is what capture.mjs wrote. <prototype> is the round's page: one
 // self-contained HTML file, which is copied beside the page, or an address
 // the chooser can reach, which is framed where it is. <out-dir> gets
 // index.html with the video inline; with a copied prototype the directory is
-// delivered whole. The packed video is run through the video skill's
+// delivered whole. --inline puts the prototype inside index.html instead, for
+// a host that shows one file and frames no address; the story then needs a
+// `call` for every take. Under 760 px the page sets the video's captions and
+// state words in its own type below the video. The packed video is run through the video skill's
 // check-live.mjs first, since a page that a host refuses is found out there.
 // The heading is the story's title, the poster the scene's window.POSTER and
 // the addresses its window.TRY.
@@ -22,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { values: opt, positionals: [sceneDir, proto, outDir] } = parseArgs({ allowPositionals: true, options: { 'video-skill': { type: 'string' } } });
+const { values: opt, positionals: [sceneDir, proto, outDir] } = parseArgs({ allowPositionals: true, options: { 'video-skill': { type: 'string' }, inline: { type: 'boolean' } } });
 if (!sceneDir || !proto || !outDir) { console.error('usage: node page.mjs <scene-dir> <prototype.html | address> <out-dir> [--video-skill <dir>]'); process.exit(2); }
 const video = resolve(opt['video-skill'] || process.env.DEMO_VIDEO_SKILL || join(here, '../../demo-video'));
 if (!existsSync(join(video, 'scripts/pack-live.mjs'))) { console.error(`page: the video skill is not at ${video}; pass --video-skill <its directory>`); process.exit(1); }
@@ -37,7 +40,7 @@ const scene = join(sceneDir, 'scene.html');
 const work = mkdtempSync(join(tmpdir(), 'page-'));
 const browser = await launch();
 const page = await openScene(browser, scene);
-const info = await page.evaluate(() => ({ title: document.title, lang: document.documentElement.lang, poster: window.POSTER ?? 0, tries: window.TRY ?? { names: [], spans: [] } }));
+const info = await page.evaluate(() => ({ title: document.title, lang: document.documentElement.lang, poster: window.POSTER ?? 0, tries: window.TRY ?? { names: [], spans: [] }, words: window.WORDS }));
 await page.evaluate((t) => window.seek(t), info.poster);
 await page.screenshot({ path: join(work, 'poster.jpg'), type: 'jpeg', quality: 85 });
 await browser.close();
@@ -50,12 +53,26 @@ let html = readFileSync(join(work, 'page.html'), 'utf8');
 rmSync(work, { recursive: true, force: true });
 
 const base = remote ? proto.split(/[?#]/)[0] : 'prototype.html';
-const { names, spans } = info.tries;
+const { names, spans } = info.tries, words = info.words;
+const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 // Directions that have a take somewhere, in their order.
-const shown = [...new Set(spans.map((s) => s.direction))].sort((a, b) => a - b);
-const tryIt = `<section class="try">
-<p><span>Try it yourself, where the video is:</span>${shown.map((d) => `<button type="button" data-try="${d}">${esc(names[d])}</button>`).join('')}</p>
-<iframe id="try-frame" title="The prototype, live" src="${esc(base + (spans[0]?.address ?? ''))}"></iframe>
+const shown = [...new Set(spans.map((s) => s.direction))].filter((d) => d >= 0).sort((a, b) => a - b);
+// --inline: the prototype rides in the page and is made into a frame on the
+// first press. Such a frame has no address to put a query on, so it is taken
+// to a moment by the story's `call`s, run inside it one screen update apart.
+let holder = `<iframe id="try-frame" title="${esc(words.title)}" src="${esc(base + (spans[0]?.address ?? ''))}"></iframe>`;
+if (opt.inline) {
+  if (remote) { console.error('page: --inline needs the prototype as a file'); process.exit(1); }
+  const missing = spans.filter((s) => !s.calls.length).length;
+  if (missing) { console.error(`page: --inline needs a call for every take (${missing} have none); see call: in the example story`); process.exit(1); }
+  const listener = `<script>addEventListener('message', (e) => { const calls = e.data && e.data.prototypeCalls; if (!Array.isArray(calls)) return; (function next(i) { if (i >= calls.length) return; try { (0, eval)(calls[i]); } catch (err) { console.error(err); } requestAnimationFrame(() => requestAnimationFrame(() => next(i + 1))); })(0); });</` + 'script>';
+  const source = readFileSync(proto, 'utf8'), end = source.lastIndexOf('</body>');
+  holder = `<div id="try-frame-slot"></div><script type="application/json" id="try-source">${json(end < 0 ? source + listener : source.slice(0, end) + listener + source.slice(end))}</` + 'script>';
+}
+const tryIt = `<section class="now" aria-live="off"><p class="now-where"><b id="now-direction"></b><span id="now-moment"></span></p><p id="now-caption"></p><ul id="now-things"></ul></section>
+<section class="try">
+<p><span>${esc(words.tryHere)}</span>${shown.map((d) => `<button type="button" data-try="${d}">${esc(names[d])}</button>`).join('')}</p>
+${holder}
 </section>
 <style>
 h1 { margin: 0; font-size: 26px; line-height: 1.2; }
@@ -63,29 +80,68 @@ h1 { margin: 0; font-size: 26px; line-height: 1.2; }
 .try button { padding: 8px 15px; border: 1px solid #b9c2ce; border-radius: 999px; background: #fff; color: #17202a; font: inherit; font-size: 15px; cursor: pointer; }
 .try button[data-now] { border-color: #17202a; background: #17202a; color: #fff; }
 .try iframe { display: block; width: 100%; height: min(78vh, 760px); border: 1px solid #d5dbe3; border-radius: 14px; background: #fff; }
+/* The video's words in the page's own type, for a screen on which the frame
+   is too small to read them: the same captions and state words, following
+   the video. */
+.now { display: none; }
+@media (max-width: 760px) {
+  body { padding: 16px !important; } main { gap: 20px !important; }
+  .now { display: block; margin-top: -8px; }
+  .now p { margin: 0; } .now-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #4a5565; }
+  .now-where b { padding: 3px 11px; border-radius: 999px; background: var(--hue, #334155); color: #fff; font-size: 14px; }
+  #now-caption { min-height: 4.2em; margin: 10px 0 !important; font-size: 18px; line-height: 1.4; color: #17202a; }
+  #now-things { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+  #now-things li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: #fff; }
+  #now-things span { color: #4a5565; font-size: 13px; } #now-things b { font-weight: 600; }
+  #now-things b[data-kind=gone] { color: #a51d1d; } #now-things b[data-kind=ok] { color: #14622b; } #now-things b[data-kind=wait], #now-things b[data-kind=stop] { color: #8a4b05; } #now-things b[data-kind=ask] { color: #1d4ed8; } #now-things b[data-kind=moved] { color: #0c5f58; }
+  .try iframe { height: 80vh; }
+}
 </style>
 <script>
 (() => {
-  const SPANS = ${JSON.stringify(spans).replace(/</g, '\\u003c')}, BASE = ${JSON.stringify(base).replace(/</g, '\\u003c')};
-  const fig = document.querySelector('.demo'), frame = document.getElementById('try-frame'), buttons = [...document.querySelectorAll('[data-try]')];
-  let now = SPANS[0];
+  const SPANS = ${json(spans)}, BASE = ${json(opt.inline ? '' : base)}, W = ${json(words)};
+  const $ = (id) => document.getElementById(id), fig = document.querySelector('.demo'), buttons = [...document.querySelectorAll('[data-try]')];
+  let now = SPANS[0], said = '';
   const mark = () => buttons.forEach((b) => b.toggleAttribute('data-now', now && +b.dataset.try === now.direction));
+  // The words under the video, as the scene has them at t.
+  const words = (t) => {
+    const inChoice = W.choice && t >= W.choice.at, beat = W.beats.findLast((b) => t >= b.at) || W.beats[0], cap = W.captions.find(([a, z]) => t >= a && t < z);
+    const key = inChoice ? 'choice' : W.beats.indexOf(beat) + '|' + (cap ? cap[0] : '');
+    if (key === said) return;
+    said = key;
+    const who = inChoice ? { name: W.choice.label, hue: '#334155' } : W.directions[beat.direction] || W.all;
+    $('now-direction').textContent = who.name; $('now-direction').style.setProperty('--hue', who.hue);
+    $('now-moment').textContent = inChoice ? '' : W.moments[beat.moment];
+    $('now-caption').textContent = inChoice ? W.choice.question : cap ? cap[2] : '';
+    $('now-things').replaceChildren(...(inChoice ? [] : beat.things).map(([name, word, kind]) => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'); s.textContent = name; b.textContent = word; b.dataset.kind = kind; li.append(s, b); return li; }));
+  };
   // Through the closing choice the last situation shown stays the one on offer.
-  fig.addEventListener('demo:time', (e) => { const hit = SPANS.findLast((s) => e.detail.t >= s.start); if (hit && hit !== now) { now = hit; mark(); } });
+  fig.addEventListener('demo:time', (e) => { words(e.detail.t); const hit = SPANS.findLast((s) => e.detail.t >= s.start); if (hit && hit !== now) { now = hit; mark(); } });
+  let frame = $('try-frame');
+  const go = (to) => {
+    if (BASE && frame) { frame.addEventListener('load', () => frame.focus(), { once: true }); frame.src = BASE + to.address; return; }
+    const send = () => { frame.contentWindow.postMessage({ prototypeCalls: to.calls }, '*'); frame.focus(); };
+    if (frame) return send();
+    frame = document.createElement('iframe');
+    frame.id = 'try-frame'; frame.title = W.title; frame.setAttribute('sandbox', 'allow-scripts');
+    // The prototype needs a moment after load before it takes calls.
+    frame.addEventListener('load', () => setTimeout(send, 300), { once: true });
+    frame.srcdoc = JSON.parse($('try-source').textContent);
+    $('try-frame-slot').replaceWith(frame);
+  };
   for (const b of buttons) b.addEventListener('click', () => {
     if (fig.querySelector('.demo-box').dataset.state === 'playing') fig.querySelector('.demo-toggle').click();
     // That direction in the situation on screen, or where it was last shown.
-    const d = +b.dataset.try, to = SPANS.find((s) => s.direction === d && now && s.moment === now.moment) || SPANS.findLast((s) => s.direction === d);
-    frame.addEventListener('load', () => frame.focus(), { once: true }); // so the picker's keys work at once
-    frame.src = BASE + to.address;
-    frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const d = +b.dataset.try;
+    go(SPANS.find((s) => s.direction === d && now && s.moment === now.moment) || SPANS.findLast((s) => s.direction === d));
+    (frame || $('try-frame-slot')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  mark();
+  mark(); words(0);
 })();
 </script>`;
 html = html.replace('<main>', () => `<main><h1>${esc(info.title)}</h1>`).replace('</main>', () => `${tryIt}</main>`)
   .replace('<html lang="en">', () => `<html lang="${esc(info.lang || 'en')}">`).replace('<title>Demos</title>', () => `<title>${esc(info.title)}</title>`);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'index.html'), html);
-if (!remote) copyFileSync(proto, join(outDir, 'prototype.html'));
-console.log(`${join(outDir, 'index.html')}: ${(Buffer.byteLength(html) / 1e6).toFixed(1)} MB, ${remote ? `framing ${base}` : 'with prototype.html beside it (deliver the directory whole)'}; poster from ${info.poster} s; check-live passed`);
+if (!remote && !opt.inline) copyFileSync(proto, join(outDir, 'prototype.html'));
+console.log(`${join(outDir, 'index.html')}: ${(Buffer.byteLength(html) / 1e6).toFixed(1)} MB, ${opt.inline ? 'with the prototype inside it' : remote ? `framing ${base}` : 'with prototype.html beside it (deliver the directory whole)'}; poster from ${info.poster} s; check-live passed`);

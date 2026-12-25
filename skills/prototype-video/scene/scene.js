@@ -6,7 +6,7 @@
 (() => {
   const S = window.STORY, { span, pulse, ease, mix } = Kit;
   // The scene's own words. A story in another language replaces them in `labels`.
-  const L = { prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
+  const L = { all: 'The same in every direction', tryHere: 'Try it yourself, where the video is:', prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
   document.documentElement.lang = S.lang;
   document.title = S.title;
   const $ = (id) => document.getElementById(id);
@@ -28,8 +28,11 @@
   const LEAD = 1.4, ENTER = 0.5, AFTER = 2.2;
   const CAPTIONS = [], CHAPTERS = [], TRY = [], beats = [];
   let t = 0;
+  // A take told once for every direction has no direction of its own.
+  const ALL = { name: L.all, axis: '', hue: '#334155', number: null, all: true };
+  const dirOf = (c) => S.directions[c.direction] ?? ALL;
   S.chapters.forEach((c, ci) => {
-    const d = S.directions[c.direction], m = S.moments[c.moment];
+    const d = dirOf(c), m = S.moments[c.moment];
     c.start = t;
     c.firstOfMoment = ci === 0 || S.chapters[ci - 1].moment !== c.moment;
     let caption = null;
@@ -50,7 +53,7 @@
     t = +t.toFixed(2);
     c.end = t; caption[1] = t;
     CHAPTERS.push({ label: S.moments.length > 1 ? `${m.name}: ${d.name}` : d.name, start: c.start, end: t });
-    TRY.push({ start: c.start, end: t, address: c.address, direction: c.direction, moment: c.moment });
+    TRY.push({ start: c.start, end: t, address: c.address, calls: c.calls ?? [], direction: c.direction, moment: c.moment });
   });
   // The choice: every card says the same things in the same order, a row at a
   // time across all cards, so the eye compares along the row.
@@ -76,35 +79,47 @@
   const win = $('window'), frames = $('frames'), tab = $('tab'), press = $('press');
   Object.assign(win.style, { left: `${WIN.x - 3}px`, top: `${WIN.y - 3}px`, width: `${WIN.w}px`, height: `${WIN.h}px` });
   const restore = 'for (const e of document.querySelectorAll("[data-shot-scroll]")) { const [x, y] = e.dataset.shotScroll.split(","); e.scrollLeft = +x; e.scrollTop = +y; }';
-  const loads = beats.map((b) => {
-    const f = document.createElement('iframe'), s = b.shot;
+  const frame = (s) => {
+    const f = document.createElement('iframe');
     f.width = VW; f.height = VH; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
-    f.srcdoc = `<!doctype html><html ${s.attrs.map(([k, v]) => `${k}="${esc(v)}"`).join(' ')}><head><meta charset="utf-8"><style>${S.styles[s.style].replace(/<\/style/gi, '<\\/style')}</style>`
+    f.srcdoc = `<!doctype html><html ${s.attrs.map(([k, v]) => `${k}="${esc(v)}"`).join(' ')}><head><meta charset="utf-8">${s.style.map((i) => `<style>${S.styles[i].replace(/<\/style/gi, '<\\/style')}</style>`).join('')}`
       + `<style>html { overflow: hidden !important; } *, *::before, *::after { transition: none !important; caret-color: transparent !important; }</style></head>${s.body}`
       + `<script>${restore} scrollTo(${s.scroll[0]}, ${s.scroll[1]});</` + 'script></html>';
-    b.frame = f;
     frames.append(f);
-    return new Promise((done) => { f.addEventListener('load', done, { once: true }); setTimeout(done, 15000); });
-  });
+    pictures.push(f);
+    loads.push(new Promise((done) => { f.addEventListener('load', done, { once: true }); setTimeout(done, 20000); }));
+    return f;
+  };
+  const pictures = [], loads = [];
+  // A beat's picture, and before it the same page scrolled to what is pressed
+  // next, when that was out of sight.
+  beats.forEach((b) => { if (b.act?.before) b.before = frame(b.act.before); b.frame = frame(b.shot); });
 
   // What part of the prototype fills the window: all of it, or the part a
   // beat's `look` names, in the window's own shape and at most 2.5 times closer.
   const whole = { x: 0, y: 0, w: VW, h: VH };
   const lookAt = (r) => {
     if (!r) return whole;
-    const w = Math.min(VW, Math.max(VW / 2.5, r.w + 48, (r.h + 48) * VW / VH)), h = w * VH / VW;
+    const w = Math.min(VW, Math.max(VW / 2.5, r.w + 20, (r.h + 20) * VW / VH)), h = w * VH / VW;
     return { x: Math.min(Math.max(0, r.x + r.w / 2 - w / 2), VW - w), y: Math.min(Math.max(0, r.y + r.h / 2 - h / 2), VH - h), w, h };
   };
   beats.forEach((b) => { b.view = lookAt(b.look); });
   const beatAt = (at) => beats.findLast((b) => at >= b.start) ?? beats[0];
   // The picture on screen: the beat's own once its action has happened.
   const shown = (b, at) => (at >= b.swap ? b : beats[beats.indexOf(b) - 1]);
+  const pictureAt = (b, at) => (at >= b.swap ? b.frame : b.before && at >= b.start + 0.05 ? b.before : beats[beats.indexOf(b) - 1].frame);
+  // Before a press the view must hold the control, so it pulls back to the
+  // whole page when the closer view of the beat before would leave it out.
+  const holds = (v, r) => r.x >= v.x && r.y >= v.y && r.x + r.w <= v.x + v.w && r.y + r.h <= v.y + v.h;
+  const between = (from, to, p) => {
+    const w = from.w * (to.w / from.w) ** p;
+    return { x: mix(from.x + from.w / 2, to.x + to.w / 2, p) - w / 2, y: mix(from.y + from.h / 2, to.y + to.h / 2, p) - w * VH / VW / 2, w, h: w * VH / VW };
+  };
   function viewAt(at) {
     const b = beatAt(at), i = b.chapter.beats.indexOf(b);
     if (!i) return b.view;
-    const from = b.chapter.beats[i - 1].view, p = ease.soft(span(at, b.swap + 0.15, b.swap + 0.95));
-    const w = from.w * (b.view.w / from.w) ** p;
-    return { x: mix(from.x + from.w / 2, b.view.x + b.view.w / 2, p) - w / 2, y: mix(from.y + from.h / 2, b.view.y + b.view.h / 2, p) - w * VH / VW / 2, w, h: w * VH / VW };
+    const from = b.chapter.beats[i - 1].view, pre = b.act?.rect && !holds(from, b.act.rect) ? whole : from;
+    return at < b.swap ? between(from, pre, ease.soft(span(at, b.start, b.start + 0.6))) : between(pre, b.view, ease.soft(span(at, b.swap + 0.15, b.swap + 0.95)));
   }
   // A point of the prototype's page, in the stage's pixels, at moment `at`.
   const onStage = (x, y, at) => { const v = viewAt(at), k = WIN.w / v.w; return [WIN.x + (x - v.x) * k, WIN.y + (y - v.y) * k]; };
@@ -127,14 +142,14 @@
   let drawn = {};
   const once = (key, value, draw) => { if (drawn[key] !== value) { drawn[key] = value; draw(); } };
   function panel(at, c, b) {
-    const d = S.directions[c.direction], m = S.moments[c.moment];
+    const d = dirOf(c), m = S.moments[c.moment];
     once('direction', c.direction, () => {
       $('world').style.setProperty('--hue', d.hue);
       tab.innerHTML = `${d.number ? `${d.number} · ` : ''}${esc(d.name)}`;
       $('badge').textContent = d.today ? L.today : L.prototype;
-      $('badge').toggleAttribute('data-today', d.today);
+      $('badge').toggleAttribute('data-today', !!d.today);
       $('axis').textContent = d.axis ?? '';
-      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction ? ' data-on' : ''} style="--hue: ${x.hue}">${x.number ? `<b>${x.number}</b>` : ''}${esc(x.name)}</li>`).join('');
+      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction || d.all ? ' data-on' : ''} style="--hue: ${x.hue}">${x.number ? `<b>${x.number}</b>` : ''}${esc(x.name)}</li>`).join('');
     });
     once('moment', c.moment, () => { $('count').textContent = `${c.moment + 1} / ${S.moments.length}`; $('moment').textContent = m.name; });
     once('things', beats.indexOf(b), () => {
@@ -160,12 +175,13 @@
     now = at;
     const inChoice = choice && at >= choice.start;
     const b = beatAt(inChoice ? choice.start - 1e-3 : at), c = b.chapter, on = shown(b, at);
-    for (const x of beats) x.frame.style.visibility = x === on && !inChoice ? 'visible' : 'hidden';
+    const pic = pictureAt(b, at);
+    for (const f of pictures) f.style.visibility = f === pic && !inChoice ? 'visible' : 'hidden';
     const v = viewAt(at), k = WIN.w / v.w;
     frames.style.transform = `translate(${-v.x * k}px, ${-v.y * k}px) scale(${k})`;
     // Where the frame's document can be reached (a render from disk), its
     // animations are held to t; on a page they run by the clock.
-    try { for (const a of on.frame.contentDocument.getAnimations()) { const end = a.effect.getComputedTiming().endTime; a.pause(); a.currentTime = Number.isFinite(end) ? end : at * 1000; } } catch { /* another origin */ }
+    try { for (const a of pic.contentDocument.getAnimations()) { const end = a.effect.getComputedTiming().endTime; a.pause(); a.currentTime = Number.isFinite(end) ? end : at * 1000; } } catch { /* another origin */ }
     panel(at, c, on);
     // A new direction comes in from blank, so it reads as another take of the same situation.
     const enter = c.start ? span(at, c.start, c.start + 0.35) : 1, leave = inChoice ? 1 - span(at, choice.start, choice.start + 0.4) : 1;
@@ -192,6 +208,15 @@
   window.CAPTIONS = CAPTIONS;
   // For the page that puts the video beside the live picker: which address
   // each stretch of the video shows, and the frame that works as its poster.
+  // The words of the video as data, for a page that sets them in its own type
+  // where the frame is too small to read: who is on, and from when.
+  window.WORDS = {
+    title: S.title, things: L.things, tryHere: L.tryHere, moments: S.moments.map((m) => m.name),
+    directions: S.directions.map((d) => ({ name: d.number ? `${d.number} · ${d.name}` : d.name, hue: d.hue })), all: { name: L.all, hue: ALL.hue },
+    beats: beats.map((b) => ({ at: +b.swap.toFixed(2), direction: b.chapter.direction, moment: b.chapter.moment, things: b.things })),
+    captions: CAPTIONS.map(([a, z, h]) => [+a.toFixed(2), +z.toFixed(2), plain(h)]),
+    choice: choice ? { at: choice.start, label: L.choice, question: S.choice.question } : null,
+  };
   window.TRY = { names: S.directions.map((d) => (d.number ? `${d.number} · ${d.name}` : d.name)), spans: TRY };
   // The choice is where the video ends, so a page holds it instead of starting over.
   window.LOOP = false;
