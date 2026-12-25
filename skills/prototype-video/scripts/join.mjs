@@ -107,17 +107,18 @@ const stage = document.getElementById('leaves');
 const picker = document.querySelector('.proto-picker');
 const highlight = picker.querySelector('.proto-picker-highlight');
 const items = [...picker.querySelectorAll('.proto-picker-item')];
-const frames = [];
+// Not named frames: that would hide window.frames from a host's own script in this page.
+const opened = [];
 let current = 0, started = false;
 // What a leaf is opened with: its own address, the theme where it is named, and this page's fragment.
 const address = (i) => (i ? 'round.html?v=' + i + (/theme=/.test(location.hash + location.search) ? '&theme=' + theme() : '') : 'video.html') + location.hash;
 function moveHighlight() { const el = items[current]; highlight.style.width = el.offsetWidth + 'px'; highlight.style.transform = 'translateX(' + el.offsetLeft + 'px)'; }
 function show(i) {
-  if (!frames[i]) { const f = frames[i] = document.createElement('iframe'); f.dataset.leaf = i; f.title = items[i].textContent; f.allow = 'fullscreen'; f.src = address(i); stage.append(f); }
-  frames.forEach((f, j) => f && f.toggleAttribute('data-on', j === i));
+  if (!opened[i]) { const f = opened[i] = document.createElement('iframe'); f.dataset.leaf = i; f.title = items[i].textContent; f.allow = 'fullscreen'; f.src = address(i); stage.append(f); }
+  opened.forEach((f, j) => f && f.toggleAttribute('data-on', j === i));
   // The video stops when it is left, and is found where it was.
-  if (i && frames[0]) frames[0].contentWindow.postMessage({ view: 'pause' }, '*');
-  if (started) frames[i].focus(); // after a press, so the leaf's own keys work; a page may not take focus unasked
+  if (i && opened[0]) opened[0].contentWindow.postMessage({ view: 'pause' }, '*');
+  if (started) opened[i].focus(); // after a press, so the leaf's own keys work; a page may not take focus unasked
 }
 function setActive(i) {
   if (i < 0 || i >= items.length) return;
@@ -137,7 +138,7 @@ function key(k) {
 items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
 addEventListener('resize', moveHighlight);
 document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) key(e.key); });
-addEventListener('message', (e) => { if (frames.some((f) => f && e.source === f.contentWindow) && e.data && e.data.chip === 'key') key(e.data.key); });
+addEventListener('message', (e) => { if (opened.some((f) => f && e.source === f.contentWindow) && e.data && e.data.chip === 'key') key(e.data.key); });
 setActive(Math.min(parseInt(new URLSearchParams(location.search).get('v'), 10) || 0, items.length - 1));
 started = true;
 requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
