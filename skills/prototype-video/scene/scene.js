@@ -6,7 +6,7 @@
 (() => {
   const S = window.STORY, { span, pulse, ease, mix } = Kit;
   // The scene's own words. A story in another language replaces them in `labels`.
-  const L = { all: 'The same in every direction', tryHere: 'Try it yourself, where the video is:', prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
+  const L = { play: 'Play the video', pause: 'Pause the video', full: 'Full screen', exitFull: 'Exit full screen', position: 'Position in the video', all: 'The same in every direction', tryHere: 'Try it yourself, where the video is:', prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
   document.documentElement.lang = S.lang;
   document.title = S.title;
   const $ = (id) => document.getElementById(id);
@@ -77,6 +77,7 @@
   const AREA = { x: 40, y: 92, w: 1230, h: 764 }, K0 = Math.min(AREA.w / VW, AREA.h / VH);
   const WIN = { w: VW * K0, h: VH * K0, x: AREA.x + (AREA.w - VW * K0) / 2, y: AREA.y };
   const win = $('window'), frames = $('frames'), tab = $('tab'), press = $('press');
+  Object.assign(frames.style, { width: `${VW}px`, height: `${VH}px` });
   Object.assign(win.style, { left: `${WIN.x - 3}px`, top: `${WIN.y - 3}px`, width: `${WIN.w}px`, height: `${WIN.h}px` });
   const restore = 'for (const e of document.querySelectorAll("[data-shot-scroll]")) { const [x, y] = e.dataset.shotScroll.split(","); e.scrollLeft = +x; e.scrollTop = +y; }';
   const frame = (s) => {
@@ -100,10 +101,21 @@
   const whole = { x: 0, y: 0, w: VW, h: VH };
   const lookAt = (r) => {
     if (!r) return whole;
-    const w = Math.min(VW, Math.max(VW / 2.5, r.w + 20, (r.h + 20) * VW / VH)), h = w * VH / VW;
-    return { x: Math.min(Math.max(0, r.x + r.w / 2 - w / 2), VW - w), y: Math.min(Math.max(0, r.y + r.h / 2 - h / 2), VH - h), w, h };
+    const w = Math.min(VW, Math.max(VW / 2.5, r.w + 24, (r.h + 24) * VW / VH)), h = w * VH / VW;
+    // Centred on the part, even where that reaches past the page: what is
+    // outside the part is masked below, so nothing stray comes into view.
+    return w >= VW ? whole : { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h };
   };
-  beats.forEach((b) => { b.view = lookAt(b.look); });
+  // A close-up shows the part it names and nothing beside it. The window's
+  // shape rarely matches the part's, and what would fill the rest is a
+  // neighbour cut through a word, so the picture is masked to the part's own
+  // edge and the rest of the window stays empty.
+  const maskOf = (r, v) => {
+    if (!r) return whole;
+    const x = Math.max(0, v.x, r.x - 8), y = Math.max(0, v.y, r.y - 8);
+    return { x, y, w: Math.min(VW, v.x + v.w, r.x + r.w + 8) - x, h: Math.min(VH, v.y + v.h, r.y + r.h + 8) - y };
+  };
+  beats.forEach((b) => { b.view = lookAt(b.look); b.mask = maskOf(b.look, b.view); });
   const beatAt = (at) => beats.findLast((b) => at >= b.start) ?? beats[0];
   // The picture on screen: the beat's own once its action has happened.
   const shown = (b, at) => (at >= b.swap ? b : beats[beats.indexOf(b) - 1]);
@@ -120,6 +132,13 @@
     if (!i) return b.view;
     const from = b.chapter.beats[i - 1].view, pre = b.act?.rect && !holds(from, b.act.rect) ? whole : from;
     return at < b.swap ? between(from, pre, ease.soft(span(at, b.start, b.start + 0.6))) : between(pre, b.view, ease.soft(span(at, b.swap + 0.15, b.swap + 0.95)));
+  }
+  const blend = (a, z, p) => ({ x: mix(a.x, z.x, p), y: mix(a.y, z.y, p), w: mix(a.w, z.w, p), h: mix(a.h, z.h, p) });
+  function maskAt(at) {
+    const b = beatAt(at), i = b.chapter.beats.indexOf(b);
+    if (!i) return b.mask;
+    const prev = b.chapter.beats[i - 1], pre = b.act?.rect && !holds(prev.view, b.act.rect) ? whole : prev.mask;
+    return at < b.swap ? blend(prev.mask, pre, ease.soft(span(at, b.start, b.start + 0.6))) : blend(pre, b.mask, ease.soft(span(at, b.swap + 0.15, b.swap + 0.95)));
   }
   // A point of the prototype's page, in the stage's pixels, at moment `at`.
   const onStage = (x, y, at) => { const v = viewAt(at), k = WIN.w / v.w; return [WIN.x + (x - v.x) * k, WIN.y + (y - v.y) * k]; };
@@ -179,6 +198,8 @@
     for (const f of pictures) f.style.visibility = f === pic && !inChoice ? 'visible' : 'hidden';
     const v = viewAt(at), k = WIN.w / v.w;
     frames.style.transform = `translate(${-v.x * k}px, ${-v.y * k}px) scale(${k})`;
+    const m = maskAt(at);
+    frames.style.clipPath = `inset(${m.y}px ${VW - m.x - m.w}px ${VH - m.y - m.h}px ${m.x}px round 6px)`;
     // Where the frame's document can be reached (a render from disk), its
     // animations are held to t; on a page they run by the clock.
     try { for (const a of pic.contentDocument.getAnimations()) { const end = a.effect.getComputedTiming().endTime; a.pause(); a.currentTime = Number.isFinite(end) ? end : at * 1000; } } catch { /* another origin */ }
@@ -215,8 +236,12 @@
     directions: S.directions.map((d) => ({ name: d.number ? `${d.number} · ${d.name}` : d.name, hue: d.hue })), all: { name: L.all, hue: ALL.hue },
     beats: beats.map((b) => ({ at: +b.swap.toFixed(2), direction: b.chapter.direction, moment: b.chapter.moment, things: b.things })),
     captions: CAPTIONS.map(([a, z, h]) => [+a.toFixed(2), +z.toFixed(2), plain(h)]),
-    choice: choice ? { at: choice.start, label: L.choice, question: S.choice.question } : null,
+    choice: choice ? { at: choice.start, label: L.choice, question: S.choice.question, wins: L.wins, costs: L.costs, tryIt: L.tryIt, view: L.view,
+      cards: proposals.map((d) => ({ name: `${d.number} · ${d.name}`, hue: d.hue, axis: d.axis, wins: d.wins, costs: d.costs, try: d.try })),
+      says: S.choice.recommend || S.choice.because ? [S.directions.find((d) => d.id === S.choice.recommend), S.choice.because].map((x, i) => (i ? x : x && `${x.number} · ${x.name} (${L.recommended}).`)).filter(Boolean).join(' ') : null } : null,
   };
+  // The words of the frame a page puts round the video, in the story's language.
+  window.FRAME_WORDS = { lang: S.lang, play: L.play, pause: L.pause, full: L.full, exitFull: L.exitFull, position: L.position, title: S.title };
   window.TRY = { names: S.directions.map((d) => (d.number ? `${d.number} · ${d.name}` : d.name)), spans: TRY };
   // The choice is where the video ends, so a page holds it instead of starting over.
   window.LOOP = false;

@@ -107,8 +107,11 @@ in the caption and the state words, never only in the prototype's text.
 On a phone held upright the frame is a few centimetres wide and nothing in it
 can be read. The page therefore sets the same captions and state words in its
 own type under the video, following it, so that the picture shows where
-things happen and the words below say what. That comes from the story with
-nothing more to maintain. A picture that is itself readable upright would
+things happen and the words below say what. The choice's cards are on the
+page in its own type at every width and from the start, the maker's view
+folded shut, because they are what the viewer came for and the video's last
+picture is the least readable one on a small screen. All of it comes from the
+story with nothing more to maintain. A picture that is itself readable upright would
 need a scene in portrait, laid out and checked separately; make one only when
 the chooser will look nowhere else.
 
@@ -121,6 +124,13 @@ positions and every style rule in force. The scene lays those captures out
 again in frames of the prototype's own size. Nothing is redrawn, so the
 pictures follow the prototype, and a changed prototype is captured again with
 one command.
+
+The round's own review chrome is not part of what is being chosen, and in a
+picture it covers the page and says again what the video's frame says, so the
+picker is left out of the captures and the story lists anything else of that
+kind. A close-up is masked to the part it names, because the window's shape
+rarely matches the part's and the rest would be a neighbour cut through a
+word.
 
 A capture is a still document. It carries no script, so what happens between
 two states (a transition, a streaming answer) is a cut with the pointer and a

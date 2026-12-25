@@ -41,22 +41,28 @@ const MIME = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg
 
 const browser = await launch();
 const demos = [];
+let lang = '';
 for (const [i, spec] of specs.entries()) demos.push(await (async () => {
   const [live, poster, ...cap] = spec.split(':');
   const scene = readFileSync(live, 'utf8');
   const p = await openScene(browser, live);
   const dur = await p.evaluate(() => window.DURATION);
+  // The frame's own words (button names for a screen reader) are English
+  // unless the scene gives them: window.FRAME_WORDS = { lang, play, pause,
+  // full, exitFull, position, title }.
+  const words = { play: 'Play the demo', pause: 'Pause the demo', full: 'Full screen', exitFull: 'Exit full screen', position: 'Demo position', ...(await p.evaluate(() => window.FRAME_WORDS ?? {})) };
+  lang ||= words.lang;
   // The scene's chapters, written into the markup so the bar is the video's
   // contents before anyone presses play.
   const chapters = await p.evaluate(() => (typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS)
     ? CHAPTERS.filter((c) => c.start < window.DURATION).map((c) => ({ label: c.label, start: c.start, end: Math.min(c.end, window.DURATION) })) : null));
   await p.close();
   const src = `data:${MIME[extname(poster).toLowerCase()]};base64,${readFileSync(poster).toString('base64')}`;
-  const id = `demo-scene-${i + 1}`, alt = cap.join(':') || `Demo: ${basename(live, '.html')}`;
+  const id = `demo-scene-${i + 1}`, alt = cap.join(':') || words.title || `Demo: ${basename(live, '.html')}`;
   return {
     data: `<script type="application/json" id="${id}">${JSON.stringify(scene).replace(/</g, '\\u003c')}</script>`,
-    html: `<figure class="demo" data-demo-srcdoc="${id}" data-dur="${dur}"${chapters ? ` data-chapters="${esc(JSON.stringify(chapters))}"` : ''}>
-  <div class="demo-box" data-state="idle"><img class="demo-poster" src="${src}" width="1920" height="1080" decoding="async" alt="${esc(alt)}"><div class="demo-hit" aria-hidden="true"></div><button type="button" class="demo-big" hidden aria-label="Play the demo, ${clock(dur)}"><span class="demo-big-i">${ICON.big}</span><span class="demo-len" aria-hidden="true">${clock(dur)}</span></button><div class="demo-corner"><button type="button" class="demo-btn demo-toggle" aria-label="Play the demo">${ICON.play}${ICON.pause}</button><button type="button" class="demo-btn demo-fs" aria-label="Full screen">${ICON.fs}${ICON.fsExit}</button></div></div>
+    html: `<figure class="demo" data-demo-srcdoc="${id}" data-dur="${dur}" data-words="${esc(JSON.stringify(words))}"${chapters ? ` data-chapters="${esc(JSON.stringify(chapters))}"` : ''}>
+  <div class="demo-box" data-state="idle"><img class="demo-poster" src="${src}" width="1920" height="1080" decoding="async" alt="${esc(alt)}"><div class="demo-hit" aria-hidden="true"></div><button type="button" class="demo-big" hidden aria-label="${esc(words.play)}, ${clock(dur)}"><span class="demo-big-i">${ICON.big}</span><span class="demo-len" aria-hidden="true">${clock(dur)}</span></button><div class="demo-corner"><button type="button" class="demo-btn demo-toggle" aria-label="${esc(words.play)}">${ICON.play}${ICON.pause}</button><button type="button" class="demo-btn demo-fs" aria-label="${esc(words.full)}">${ICON.fs}${ICON.fsExit}</button></div></div>
   ${chapters ? '<div class="demo-chapters" hidden><div class="demo-track" role="slider" tabindex="0" aria-valuemin="0"><div class="demo-tip"></div></div><div class="demo-meta"><span class="demo-now"></span><span class="demo-dur"></span></div></div>' : ''}
   ${cap.length ? `<figcaption>${esc(cap.join(':'))}</figcaption>` : ''}
 </figure>`,
@@ -65,7 +71,7 @@ for (const [i, spec] of specs.entries()) demos.push(await (async () => {
 await browser.close();
 const css = readFileSync(join(here, '../templates/embed/demo-frame.css'), 'utf8');
 const js = readFileSync(join(here, '../templates/embed/demo-frame.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
-const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demos</title>
+const page = `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demos</title>
 <style>body { margin: 0; padding: 40px; font: 16px/1.5 system-ui, sans-serif; background: #f6f8f4; } main { display: grid; gap: 48px; max-width: 960px; margin: 0 auto; }
 ${css}</style></head><body><main>
 ${demos.map((d) => d.html).join('\n')}

@@ -66,6 +66,11 @@ const ACTS = ['click', 'type', 'press', 'hover', 'wait', 'call'];
 const base = /^[a-z]+:\/\//.test(story.prototype) ? story.prototype : pathToFileURL(resolve(dirname(resolve(storyFile)), story.prototype)).href;
 const address = (open) => new URL(open ?? '', base).href;
 const viewport = { width: 1100, height: 720, ...story.viewport };
+// The round's own review chrome stays out of the pictures: the picker that
+// `prototype` puts on every round, and whatever else the story lists in
+// `hide`. It would cover the page and say again, in other words, what the
+// video's frame says. The live prototype on the page keeps all of it.
+const HIDE = ['.proto-picker', ...(story.hide ?? [])];
 
 // ---------- In the page ----------
 // Wait until the page has stopped changing: fonts in, every animation that
@@ -165,6 +170,7 @@ try {
       page.on('pageerror', (e) => problems.push(`${where}: ${e}`));
       const open = part.open ?? direction.open;
       await page.goto(address(open), { waitUntil: 'load' });
+      await page.addStyleTag({ content: `${HIDE.join(', ')} { display: none !important; }` });
       await settle(page, part.settle);
       for (const step of part.prepare ?? []) { await (await act(page, step)).run(); await settle(page, part.settle); }
       const beats = [];
@@ -178,7 +184,17 @@ try {
           }
         } catch (e) { throw new Error(`${where} beat ${bi + 1}: ${e.message.split('\n')[0]}`); }
         let look = null;
-        if (beat.look) { const b = await page.locator(beat.look).first().boundingBox().catch(() => null); if (!b) throw new Error(`${where} beat ${bi + 1}: look ${beat.look} is not on the page`); look = { x: b.x, y: b.y, w: b.width, h: b.height }; }
+        if (beat.look) {
+          // One element, or several whose boxes are taken together.
+          const boxes = [];
+          // What is looked at is brought into sight first: its top to the top
+          // when it is taller than the page shows, otherwise just far enough.
+          await page.locator([beat.look].flat()[0]).first().evaluate((el) => { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: r.height > innerHeight - 24 ? 'start' : 'center' }); }).catch(() => {});
+          await settle(page, 80);
+          for (const sel of [beat.look].flat()) { const b = await page.locator(sel).first().boundingBox().catch(() => null); if (!b) throw new Error(`${where} beat ${bi + 1}: look ${sel} is not on the page`); boxes.push(b); }
+          const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+          look = { x, y, w: Math.max(...boxes.map((b) => b.x + b.width)) - x, h: Math.max(...boxes.map((b) => b.y + b.height)) - y };
+        }
         beats.push({ caption: beat.caption ?? null, things: beat.things ?? null, act: did, look, shot: await picture(page) });
       }
       // `call` reaches the same place in a page that is already open, for a

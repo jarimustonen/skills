@@ -14,8 +14,13 @@ export default {
   viewport: { width: 700, height: 440 },
 
   // The scene's own words ("Prototype · not in the product", "What it costs",
-  // …) are English; a story in another language gives its own in
-  // `labels: { … }`, with the keys at the top of scene/scene.js.
+  // …) and the page's (the play button's name, "Try it yourself") are
+  // English; a story in another language gives its own in `labels: { … }`,
+  // with the keys at the top of scene/scene.js.
+  //
+  // The picker that `prototype` puts on a round is left out of the pictures.
+  // `hide: ['selector']` leaves out anything else the round shows only for
+  // its reviewer, such as a bar that names the direction.
 
   // In picker order, with the picker's names. `open` is the direction's
   // address; wins, costs and try are the last picture's three lines. A
@@ -46,7 +51,9 @@ export default {
   // itself, or call: 'js' for a state the page offers only by a call. The last
   // three show no pointer. A control out of sight is scrolled to first, and the
   // video shows that. look: 'selector' brings that part of the page closer
-  // once the action is done; on a real product page most beats want one.
+  // once the action is done; on a real product page most beats want one. The
+  // picture is then masked to that part, so name the whole of what should be
+  // seen: a list of selectors is taken as one box round them all.
   //
   // A direction's part of a moment may carry open: (its own address),
   // prepare: [beats done unseen before the first picture], settle: (ms to wait

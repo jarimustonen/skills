@@ -36,10 +36,13 @@ const fsElement = () => document.fullscreenElement || document.webkitFullscreenE
 const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].map((fig) => {
   const box = fig.querySelector('.demo-box'), big = box.querySelector('.demo-big'), toggle = box.querySelector('.demo-toggle'), fsBtn = box.querySelector('.demo-fs');
   const d = { fig, box, frame: null, playing: false, want: false, t: 0, duration: +fig.dataset.dur || 0, chapters: [], segs: [] };
+  // The frame's words, from the markup (embed-page.mjs takes them from the scene).
+  const words = { play: 'Play the demo', pause: 'Pause the demo', full: 'Full screen', exitFull: 'Exit full screen', position: 'Demo position', ...JSON.parse(fig.dataset.words || '{}') };
+  d.words = words;
   const send = (m, extra) => d.frame?.contentWindow?.postMessage({scene: m, ...extra }, '*');
   d.show = () => {
     box.dataset.state = d.playing ? 'playing' : d.frame ? 'paused' : 'idle';
-    toggle.setAttribute('aria-label', d.playing ? 'Pause the demo' : 'Play the demo');
+    toggle.setAttribute('aria-label', d.playing ? words.pause : words.play);
   };
   // at: start from that moment (a chapter picked before or during play).
   d.play = (at) => {
@@ -139,17 +142,20 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
     d.segs[d.chapters.indexOf(c)].classList.add('hover');
     tip.innerHTML = '<b></b><span></span>';
     tip.firstChild.textContent = c.label; tip.lastChild.textContent = clock(t);
-    tip.style.left = `${e.clientX - track.getBoundingClientRect().left}px`;
+    // Kept inside the track, so a name near either end is not cut by the page's edge.
+    const box = track.getBoundingClientRect(), half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.min(Math.max(e.clientX - box.left, half), Math.max(half, box.width - half))}px`;
     tip.classList.add('on');
   };
   if (d.bar) {
     let scrub = null;
-    track.setAttribute('aria-label', 'Demo position');
+    track.setAttribute('aria-label', words.position);
     track.addEventListener('pointermove', (e) => { hover(e); if (scrub) d.seek(trackTime(e)); });
     track.addEventListener('pointerleave', () => hover(null));
     track.addEventListener('pointerdown', (e) => {
       if (!d.segs.length) return;
       e.preventDefault();
+      hover(null); // the name is written under the bar once a chapter is picked
       const t = trackTime(e);
       // Before the scene exists a pick starts it there.
       if (!d.frame) { big.hidden = true; d.t = t; d.play(t); toggle.focus({ preventScroll: true }); return; }
@@ -207,7 +213,7 @@ if (demos.length) {
       const on = fe === d.box;
       if (on === d.box.hasAttribute('data-fs')) continue;
       d.box.toggleAttribute('data-fs', on);
-      d.box.querySelector('.demo-fs').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+      d.box.querySelector('.demo-fs').setAttribute('aria-label', on ? d.words.exitFull : d.words.full);
       if (on) d.box.querySelector('.demo-big:not([hidden]), .demo-toggle')?.focus({ preventScroll: true });
     }
     // A demo in full screen is the one that plays; the rest pause.

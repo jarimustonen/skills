@@ -61,6 +61,8 @@
 .demo-meta { display: flex; justify-content: space-between; color: var(--demo-ink-2, #3a453c); }
 .demo-meta span, .demo-meta .demo-now span { font-variant-numeric: tabular-nums; }
 .demo-meta b { color: var(--demo-ink, #17201a); font-weight: 600; }
+/* Where nothing hovers there is no tip: the chapter's name is under the bar. */
+@media (hover: none) { .demo-tip { display: none; } }
 @media (prefers-reduced-motion: reduce) { .demo-seg, .demo-tip { transition: none; } }
 @media (max-width: 640px) { .demo-btn { width: 34px; height: 34px; } .demo-corner { right: 8px; bottom: 8px; } }
 @media (prefers-reduced-motion: reduce) {

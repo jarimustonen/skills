@@ -12,8 +12,9 @@
 // index.html with the video inline; with a copied prototype the directory is
 // delivered whole. --inline puts the prototype inside index.html instead, for
 // a host that shows one file and frames no address; the story then needs a
-// `call` for every take. Under 760 px the page sets the video's captions and
-// state words in its own type below the video. The packed video is run through the video skill's
+// `call` for every take. The choice's cards are on the page in its own type
+// from the start, and under 760 px so are the captions and state words,
+// following the video. The packed video is run through the video skill's
 // check-live.mjs first, since a page that a host refuses is found out there.
 // The heading is the story's title, the poster the scene's window.POSTER and
 // the addresses its window.TRY.
@@ -70,6 +71,7 @@ if (opt.inline) {
   holder = `<div id="try-frame-slot"></div><script type="application/json" id="try-source">${json(end < 0 ? source + listener : source.slice(0, end) + listener + source.slice(end))}</` + 'script>';
 }
 const tryIt = `<section class="now" aria-live="off"><p class="now-where"><b id="now-direction"></b><span id="now-moment"></span></p><p id="now-caption"></p><ul id="now-things"></ul></section>
+${words.choice ? `<section class="choice"><h2>${esc(words.choice.question)}</h2><div class="cards">${words.choice.cards.map((c) => `<article style="--hue: ${esc(c.hue)}"><h3>${esc(c.name)}</h3><p>${esc(c.axis)}</p><dl><dt>${esc(words.choice.wins)}</dt><dd>${esc(c.wins)}</dd><dt>${esc(words.choice.costs)}</dt><dd>${esc(c.costs)}</dd><dt>${esc(words.choice.tryIt)}</dt><dd>${esc(c.try)}</dd></dl></article>`).join('')}</div>${words.choice.says ? `<details><summary>${esc(words.choice.view)}</summary><p>${esc(words.choice.says)}</p></details>` : ''}</section>` : ''}
 <section class="try">
 <p><span>${esc(words.tryHere)}</span>${shown.map((d) => `<button type="button" data-try="${d}">${esc(names[d])}</button>`).join('')}</p>
 ${holder}
@@ -79,6 +81,17 @@ h1 { margin: 0; font-size: 26px; line-height: 1.2; }
 .try p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: #4a5565; font-size: 14px; }
 .try button { padding: 8px 15px; border: 1px solid #b9c2ce; border-radius: 999px; background: #fff; color: #17202a; font: inherit; font-size: 15px; cursor: pointer; }
 .try button[data-now] { border-color: #17202a; background: #17202a; color: #fff; }
+/* The choice in the page's own type, there from the start: the video's last
+   picture says the same, but a small screen cannot read it there. The maker's
+   view stays folded, as the video keeps it to the end. */
+.choice h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.25; }
+.choice .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice article { padding: 14px 16px 16px; border: 1px solid #d5dbe3; border-top: 6px solid var(--hue); border-radius: 12px; background: #fff; }
+.choice h3 { margin: 0; font-size: 18px; } .choice article > p { margin: 4px 0 0; color: #4a5565; font-size: 14.5px; }
+.choice dl { margin: 0; } .choice dt { margin-top: 12px; color: #5b6677; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+.choice dd { margin: 2px 0 0; font-size: 15.5px; line-height: 1.4; }
+.choice details { margin-top: 12px; padding: 10px 14px; border: 1px dashed #6f9df2; border-radius: 12px; background: #eaf1fe; color: #1d3f8f; font-size: 15px; }
+.choice summary { cursor: pointer; font-weight: 600; } .choice details p { margin: 8px 0 0; }
 .try iframe { display: block; width: 100%; height: min(78vh, 760px); border: 1px solid #d5dbe3; border-radius: 14px; background: #fff; }
 /* The video's words in the page's own type, for a screen on which the frame
    is too small to read them: the same captions and state words, following
@@ -140,7 +153,7 @@ h1 { margin: 0; font-size: 26px; line-height: 1.2; }
 })();
 </script>`;
 html = html.replace('<main>', () => `<main><h1>${esc(info.title)}</h1>`).replace('</main>', () => `${tryIt}</main>`)
-  .replace('<html lang="en">', () => `<html lang="${esc(info.lang || 'en')}">`).replace('<title>Demos</title>', () => `<title>${esc(info.title)}</title>`);
+  .replace(/<html lang="[^"]*">/, () => `<html lang="${esc(info.lang || 'en')}">`).replace('<title>Demos</title>', () => `<title>${esc(info.title)}</title>`);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'index.html'), html);
 if (!remote && !opt.inline) copyFileSync(proto, join(outDir, 'prototype.html'));
