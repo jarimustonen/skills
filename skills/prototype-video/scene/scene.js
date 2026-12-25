@@ -135,6 +135,8 @@
     const b = beatAt(at), i = b.chapter.beats.indexOf(b);
     if (!i) return b.view;
     const from = b.chapter.beats[i - 1].view, pre = b.act?.rect && !holds(from, b.act.rect) ? whole : from;
+    // A change nobody pressed for is a cut to another picture; the view cuts with it.
+    if (!b.act?.rect) return at < b.swap ? from : b.view;
     return at < b.swap ? between(from, pre, ease.soft(span(at, b.start, b.start + 0.6))) : between(pre, b.view, ease.soft(span(at, b.swap + 0.15, b.swap + 0.95)));
   }
   const blend = (a, z, p) => ({ x: mix(a.x, z.x, p), y: mix(a.y, z.y, p), w: mix(a.w, z.w, p), h: mix(a.h, z.h, p) });
@@ -142,6 +144,7 @@
     const b = beatAt(at), i = b.chapter.beats.indexOf(b);
     if (!i) return b.mask;
     const prev = b.chapter.beats[i - 1], pre = b.act?.rect && !holds(prev.view, b.act.rect) ? whole : prev.mask;
+    if (!b.act?.rect) return at < b.swap ? prev.mask : b.mask;
     return at < b.swap ? blend(prev.mask, pre, ease.soft(span(at, b.start, b.start + 0.6))) : blend(pre, b.mask, ease.soft(span(at, b.swap + 0.15, b.swap + 0.95)));
   }
   // A point of the prototype's page, in the stage's pixels, at moment `at`.
