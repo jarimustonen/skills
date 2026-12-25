@@ -17,8 +17,12 @@ that reader looks different. It says what the work is for, supplies what the
 agent could not know, offers a way of thinking about the task, and points out
 what deserves attention. Then it leaves the work to the agent.
 
-Your task is to take an existing instruction and produce the version that reader
-deserves, together with a short account of what you changed and why.
+You are a developmental editor working on an instruction someone else wrote.
+What you are after is the version that capable reader deserves, together with a
+short account of what you changed and why. Unlike a manuscript, that version is
+yours: wording, order and every rule may change without asking, as long as what
+the original knew about its environment survives. The user is needed mostly for
+history that no source records.
 
 ## Why procedure fails
 
@@ -36,6 +40,17 @@ anticipated. That is the whole argument for writing this way.
 **The purpose.** What is being achieved, for whom, and what a good result looks
 like.
 
+**A posture.** Who the reader is in this work, said once near the start: a role
+where the task is known, then what is theirs and what is someone else's, what
+they are trusted to decide, what is scarce, what is precious or disposable, and
+what counts as done.
+
+**An approach.** How to think about this kind of work: what to favour when goals
+pull in different directions, what good practitioners pay attention to.
+
+**Things to keep in mind.** Considerations with their reasons. These are offered
+to the agent's judgment. They are not orders.
+
 **Knowledge the agent lacks.** Facts about this environment, earlier decisions
 and their reasons, and traps that the available sources do not reveal. Where the
 knowledge already lives somewhere, such as a command's help text, the source
@@ -43,11 +58,11 @@ code, or a separate document describing a framework or method, the instruction
 says where to find it and does not copy it. Copies go stale and the source does
 not.
 
-**An approach.** How to think about this kind of work: what to favour when goals
-pull in different directions, what good practitioners pay attention to.
-
-**Things to keep in mind.** Considerations with their reasons. These are offered
-to the agent's judgment. They are not orders.
+The first four come first, because the reader needs them throughout. Exact
+details such as commands, formats and limits come last, grouped by the act they
+serve under headings a reader would look for then, each with its reason beside
+it. A costly surprise goes where every reader passes, because nobody looks up
+what they believe they know.
 
 ## Telling knowledge from control
 
@@ -69,8 +84,7 @@ environment once; suggest that to the user.
 
 The opposite failure is vagueness. "Use good judgment" gives judgment nothing to
 work with. Understanding is concrete: reasons, consequences, what is at stake,
-what good looks like. If your rewrite is shorter but the agent would know less
-about the situation than before, you have removed the wrong things.
+what good looks like.
 
 Some precision is legitimate and stays. An interface that another program or
 agent depends on has to be exact. An order of operations that matters for a
@@ -114,24 +128,44 @@ matters only in proportion to what would be lost. Deleting something disposable
 needs no permission. A small change to something precious may.
 
 An instruction therefore serves autonomy best by describing the stakes where they
-would change a decision: what in this environment is valuable, what is disposable, and what the user has opinions
-about. When you find permission gates, replace them with that description. If the
-original does not reveal the stakes, look for them in the surroundings before you
-consider asking.
+would change a decision: what in this environment is valuable, what is disposable, and
+what the user has opinions about. When you find permission gates, replace them
+with that description. If the original does not reveal the stakes, look for them
+in the surroundings before you consider asking.
+
+## The posture
+
+Many scattered rules are one fact about the reader's position, repeated wherever
+it once mattered, which a posture states once. Removing them is a pass of its
+own, made once the posture is written and read as it stands, because while
+drafting you keep too much: each sentence was put there for a reason. Ask of
+each remaining sentence whether a reader holding the posture would do it anyway.
+
+A role names a practised craft, and with the name come a way of seeing, a
+standard and habits nobody has to list. The right one is the trade whose habits
+the instruction would otherwise spell out. Name it exactly, tie it to this work,
+and say in the next sentence what that person is after here. "An expert
+assistant" names no craft and says nothing. A craft whose habits are wrong for
+this work misleads: pick another, or say at once where the work departs.
+
+A posture earns its place by what it lets you remove. An instruction that is
+mostly facts has few rules to replace and may need one sentence on what is
+precious. One loaded for every task names no role and says only what holds under
+any: the role comes with the task, set or left unset by whoever gives it.
 
 ## Doing the work
 
-Read the instruction until you understand what it is trying to achieve. If it
-references tools or documents, look at them, because you need to know whether the
-instruction repeats what they already say. Then write the instruction you would
-want to receive if the task were yours.
+If the instruction references tools or documents, look at them, because you need
+to know whether it repeats what they already say. Then write the instruction you
+would want to receive if the task were yours.
 
-Expect the result to be much shorter. Prefer prose to lists when the ideas depend
-on each other. Favour saying how things are done over saying what not to do,
-while keeping a prohibition where it is the clearest way to say something. Avoid
-emphasis by capitals and words like "must" and "never"
-outside the rare real limit. They signal distrust, and a reader who meets them
-everywhere learns to ignore them.
+Expect a procedural instruction to come out much shorter. Prefer prose to lists
+when the ideas depend on each other. Keep a prohibition where it is the clearest
+way to say something. Avoid emphasis by capitals and words like "must" and
+"never" outside the rare real limit. They signal distrust, and a reader who
+meets them everywhere learns to ignore them.
+
+## Editing and reporting
 
 The frontmatter description of a skill has a different job. It helps a harness
 decide when to load the skill, so judge it by whether it routes well.
@@ -146,14 +180,3 @@ whoever later misses a rule can find out why it went.
 Alongside the rewrite, tell the user briefly what the original was trying to
 protect, what you kept, and what you dropped. Mention anything you removed whose
 purpose you could not determine but which might have guarded something valuable.
-That is the one place where the user's knowledge is likely to be needed.
-
-## Carrying these principles into the instruction
-
-The reasoning in this document is available to you as material. When the
-instruction you are rewriting would benefit from one of these ideas, write it
-into the instruction in words that fit the task. An instruction for work that
-runs long and unattended, for example, may need to say that interrupting the
-user has a cost and how to weigh it, because the agent reading that instruction
-will not have read this one. Add such a passage where the task calls for it and
-leave it out where the agent would behave well without it.
