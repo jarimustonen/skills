@@ -65,7 +65,7 @@ window.Kit = (() => {
     },
   };
 
-  // ---------- Camera ----------
+  // ---------- The camera: one move at a time ----------
   // camera({ shots: { name: () => view }, moves: [{ at, over, shot }] }) gives
   // a function of t. Shots are measured when drawn, so they follow the layout.
   // One move at a time: a move that starts before the one before it has ended
