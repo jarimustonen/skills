@@ -1,14 +1,16 @@
-// The demo frame's script. A figure may carry its scene inline instead of by address, for hosts whose CSP
-// refuses framed addresses (data-demo-srcdoc="<id of a <script
-// type="application/json"> holding the scene's HTML as a JSON string>").
-// srcdoc is not a fetch, so frame-src does not refuse it; the frame inherits
-// the host's CSP, so the scene must be self-contained (pack-live.mjs).
+// The demo frame's script. A figure carries its scene by address (data-demo)
+// or inline (data-demo-srcdoc="<id of a <script type="application/json">
+// holding the scene's HTML as a JSON string>"), for hosts whose CSP refuses
+// framed addresses: srcdoc is not a fetch, so frame-src does not refuse it.
+// The frame inherits the host's CSP, so the scene must be self-contained
+// (pack-live.mjs).
 //
 // Markup per demo: what ../../scripts/embed-page.mjs writes (a figure.demo
-// with data-demo or data-demo-srcdoc, holding .demo-box with .demo-poster,
-// .demo-hit, .demo-big with .demo-len, and .demo-corner with .demo-toggle and
-// .demo-fs). The scene speaks the pack-live.mjs protocol: {scene: 'pause'|'play'|'state'} in, {scene: 'state',
-// playing, t, duration} back.
+// holding .demo-box with .demo-poster, .demo-hit, .demo-big with .demo-len,
+// and .demo-corner with .demo-toggle and .demo-fs). The scene speaks the
+// pack-live.mjs protocol, {scene: 'pause'|'play'|'state'|…} in and
+// {scene: 'state', playing, t, duration} back. After every answer the figure
+// fires a `demo:time` event with {t, playing, duration}.
 
 // ---------- The live demos ----------
 // Every demo starts on its poster with a play button. Play makes the scene's
@@ -74,6 +76,8 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
     if (data.duration) { d.duration = +data.duration; box.dataset.duration = String(d.duration); }
     if (d.bar && Array.isArray(data.chapters) && !d.chapters.length) d.build(data.chapters);
     d.show(); d.reveal(); d.progress();
+    // For a page that follows the video with something of its own.
+    fig.dispatchEvent(new CustomEvent('demo:time', { bubbles: true, detail: { t: d.t, playing: d.playing, duration: d.duration } }));
   };
 
   // ---------- The chapter bar under the box ----------

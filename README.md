@@ -2,7 +2,8 @@
 
 [Agent Skills](https://agentskills.io/) by Jari Mustonen for improving agent
 instructions, clarifying documents, turning meeting transcripts into
-readable accounts, investigating screen recordings, and using the browser.
+readable accounts, investigating screen recordings, using the browser, and
+making demo videos from a product's own UI.
 The UI prototyping skill is adapted from Emil Kowalski's collection.
 
 ## Install
@@ -24,6 +25,9 @@ In [pi](https://pi.dev), the repository also works as a package:
 - [meeting-transcript](skills/meeting-transcript/SKILL.md) — preserve the raw transcript and write a readable, speaker-attributed account.
 - [using-the-browser](skills/using-the-browser/SKILL.md) — operate websites with or without sign-in, and turn recurring browser work into scripts. Install just this skill with `npx skills@latest add jarimustonen/skills --skill using-the-browser`.
 - [prototype](skills/prototype/SKILL.md) — build several genuinely different versions of a UI piece behind a live picker. Adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills); its own [MIT license](skills/prototype/LICENSE) keeps the original copyright.
+- [demo-video](skills/demo-video/SKILL.md) — show what a product does as an HTML scene built from its own UI: stills, MP4, a reviewer's player and a live copy for a web page, with checks for captions, camera and claims. Needs Node, Playwright with a Chromium browser, and ffmpeg for MP4.
+- [prototype-video](skills/prototype-video/SKILL.md) — present a prototype round as a video of the same situations in every direction, on one page with the live picker. Builds on `prototype` and `demo-video`; install the three together.
 
 [MIT License](LICENSE), except `skills/prototype`, which carries its own MIT
-license and copyright.
+license and copyright. The example in `skills/prototype-video/example/` includes
+that skill's picker and says so.

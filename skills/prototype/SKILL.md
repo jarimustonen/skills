@@ -57,6 +57,8 @@ If the project has no shared prototype harness, choose by what exists:
 
 The picker's markup, styles, keyboard wiring, and placement come from [PICKER.md](PICKER.md), verbatim — load it now and build exactly that. Beyond the picker itself, the harness must render **one variant at a time, full size, in realistic surrounding context** — a toast needs a page behind it, a card needs siblings, a button needs a form. Side-by-side thumbnails distort spacing and scale; never judge UI at postage-stamp size. Switching is **instant** — flipping is a 100+/session action; by the frequency rule the variant swap gets no animation.
 
+The picker already gives each variant an address (`?v=2`). Give the moments worth judging one too (`?v=2&at=failed`, or the project's equivalent), applied on load without replaying the way there. A state several clicks deep is otherwise judged by few: the hand-off can link straight to it, a browser check can open it, and a video of the round (`prototype-video`, when installed) can show it and send its viewer back to it.
+
 ### Phase 5 — Verify and hand off
 
 Run the harness. Confirm every variant renders, every interaction responds, and the console is clean — flip through all of them yourself before showing the user. If browser tooling is available, screenshot each variant.
@@ -68,7 +70,7 @@ Then present the set and **stop — the choice belongs to the user**:
 | 1 | Quiet | Minimal motion, borders over shadows | The product is a daily-use tool | Least memorable |
 | 2 | Editorial | Large type, generous whitespace | The moment deserves weight | Eats vertical space |
 
-Close with where the picker is running (URL or file path) and the keys to flip.
+Close with where the picker is running (URL or file path), the keys to flip, and the addresses of the moments where the variants differ most.
 
 **Completion criterion:** every variant is reachable from the picker and behaves correctly; no console errors; the table names each variant's tradeoff honestly.
 
@@ -96,5 +98,8 @@ Adapted from the `prototype` skill in Emil Kowalski's
 [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT, commit
 `c8a7962`). This version drops the fixed opening reply, the references to the
 other skills in that collection, and the attribution of the craft bar to one
-person, and softens the motion rules to defaults. The original copyright and
+person, and softens the motion rules to defaults. It adds two things the
+original does not have: a project's shared prototype build is used when there
+is one, and the moments worth judging get addresses of their own beside the
+variants', so that a link, a check or a video can open them. The original copyright and
 license are in [LICENSE](LICENSE).

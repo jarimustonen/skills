@@ -1,0 +1,156 @@
+---
+name: prototype-video
+description: Present a finished prototype round as a short video that shows the same situations in every direction, from the working prototype's own markup, and ends on the choice; delivered on one page with the live picker, so the viewer can go from any chapter to trying that direction. Use when a prototype round should be presented or explained as a video, or a brief asks for a prototype round with a video. Builds on prototype (the round) and demo-video (the scene, renderer and page). Not for making the round itself, and not for a demo of a shipped feature (demo-video).
+---
+
+# A prototype round as a video
+
+A prototype round ends in a picker and a choice that belongs to someone else.
+That person often opens it later, between other things, perhaps on a phone,
+where flipping between three live pages and clicking the way to the
+interesting state of each is slow, and where it is easy to judge the first
+screen of each direction and never reach the moment where they differ. The
+video does that walking for them. Watched once, it leaves the viewer either
+able to choose, or knowing which direction to try with their own hands and
+what to look for there.
+
+The round is made as `prototype` says and the video as `demo-video` says;
+read both. This skill has only what a video that presents alternatives needs
+on top of them. It assumes the two are installed beside it, since its scripts
+use `demo-video`'s renderer and kit (`--video-skill <dir>` when they are
+elsewhere).
+
+## When a video earns its place
+
+A video is good at behaviour: what happens to something, in what order, in
+situations a person would have to set up to see. It is poor at feel. Motion,
+weight, density at a glance and how a control answers the hand are judged in
+the picker and nowhere else. So make the video when the directions part in
+what they do over a few steps or in the awkward cases, and when the person
+choosing will come to it later. Leave it out, and say why in the hand-off,
+when the directions differ in look or motion alone (the picker shows that in
+seconds and a video would only describe it), when one still of each tells the
+difference, or when the chooser is at the keyboard now and will riff at once.
+
+## What the viewer needs
+
+**The same situations in every direction.** Each direction shown at its best
+is three advertisements, and the viewer has to work out what was left out of
+each. Choose the two or three situations in which the directions really
+differ, including the one each handles worst, and show every direction from
+the same starting state in each. The order is situation by situation, the
+directions one after another inside it, because a difference is seen when one
+thing changes and the rest stays. Going direction by direction suits only
+directions that share no moments, and then the video says so. A situation
+that looks the same in all directions is cut. When the round replaces
+something that exists and the prototype can show it, how it works today is
+the first take of a situation, marked as today.
+
+**Telling the directions apart.** A viewer keeps three unfamiliar things
+apart only if each has one name, one number and one colour that never
+change, shown beside the picture all the time, in one order. Use the
+picker's names and order, so the number on screen is the key to press later.
+
+**The difference as a word.** The picture shows what a person would see; it
+does not say what became of the things that matter (the message, the job,
+the money), and that is usually where directions differ. Beside the
+prototype, the scene lists those things, the same ones in every direction,
+each with its state as a short word: "asked once", "deleted, can come back",
+"runs on the fallback". The word that differs from the take before is marked
+for a moment. Captions then only say what is happening, in the second person,
+and never grade it.
+
+**Honest about what it is.** The frame says throughout that this is a
+prototype and not the product. A caption or state word claims only what the
+prototype does on screen or what the round's notes decided; what would be
+true only once built (speed, what the server does) is said as an assumption
+in the choice, or left out.
+
+**The choice as the last picture.** The video ends on the directions side by
+side, each saying the same three things in the same order: when it is the
+right one, what it costs, and what to try by hand because a video cannot show
+it. The same form and the same time for each is what keeps it from selling.
+Your own view, if you have one grounded in how the product is used, comes
+after them, marked as the maker's and with its reason; `prototype` keeps the
+favourite out of its table for the same reason it is kept out of the chapters
+here. If what would decide it is a fact nobody has yet, say that instead.
+
+**Length.** Count about ten seconds for each direction in each situation,
+because a caption is read while its picture is watched. Three directions in
+three situations come to about two minutes with the choice, and that is the
+most a single viewing carries. When it is longer, cut a situation; shortening
+the reading time gives a video that has to be watched twice.
+
+**Small screens.** The prototype is opened at a size you choose and enlarged
+to fill its part of the frame, so the narrowest size at which the difference
+still shows is what makes its own words readable. What decides the matter is
+in the caption and the state words, never only in the prototype's small text.
+
+## From a round to a video
+
+The pictures are the prototype itself. `scripts/capture.mjs` opens the
+round's page in a browser at each address, does what a person would do, and
+at each step takes the page as it stands: its DOM, form values, scroll
+positions and every style rule in force. The scene lays those captures out
+again in frames of the prototype's own size. Nothing is redrawn, so the
+video cannot drift from the prototype, and a changed prototype is captured
+again with one command.
+
+A capture is a still document. It carries no script, so what happens between
+two states (a transition, a streaming answer) is a cut with the pointer and a
+ring to show the cause, and hover and focus styles are lost. That fits the
+division above: what moves is tried by hand, and the last picture says so.
+
+The story is one file. `example/story.mjs` is a complete one for the small
+round in `example/prototype.html`, and its comments are the format: the
+directions, the situations, for each the beats (what a person does, the
+caption, the state words), and the choice. No times are written; a beat lasts
+as long as its caption takes to read.
+
+```sh
+P=<this skill's directory>   V=<demo-video's directory>/scripts
+node $P/scripts/capture.mjs story.mjs scene/          # the scene: scene/scene.html
+node $V/render.mjs sheet scene/scene.html --every 4   # look at it
+node $V/check-captions.mjs scene/scene.html           # and demo-video's other checks
+node $V/render.mjs video scene/scene.html out/round.mp4
+node $P/scripts/page.mjs scene/ <prototype.html> out/page/
+```
+
+`scene/` is one video's scene and can be edited by hand; capturing again
+overwrites `scene.html`, `scene.css` and `scene.js`, so a change worth
+keeping goes into the story or a file of your own beside them. Look at the
+sheet and at full stills of each situation before sending anything: you are
+checking that the state words are true of the picture beside them, that the
+same thing has the same name in every direction, and that a viewer who reads
+only the side panel and the captions would still get the difference.
+
+## What the round has to offer
+
+Capturing needs each direction to have an address, which the picker gives
+(`?v=2`), and it reaches a state by clicking as a person would. A situation
+several steps deep is better opened directly, which is why `prototype` asks
+for the moments worth judging to have addresses too. The same addresses are
+what the page uses to open the live picker where the video is, and what a
+hand-off note can link to.
+
+## One page
+
+`scripts/page.mjs` puts the video and the live picker on one page: the video
+on top with its chapter bar, one chapter for each direction in each
+situation, and under it the prototype itself. A button between them opens
+the prototype at the direction and situation the video is showing and pauses
+the video. That page is what the chooser gets. The MP4 is for where a page
+cannot go, such as a message, and then the picker's address goes with it.
+
+## The next round
+
+The story and the scene directory live with the round's sources, and renders
+stay out of version control as `demo-video` says. A following round changes
+the directions and keeps most of the rest: the situations and the things
+whose states are named are the round's real questions and usually survive, so
+the next story starts from this one, and the direction the chooser leaned
+towards keeps its name and its place in the order, and with that its
+number and colour, so that the two videos can be compared.
+When a direction is chosen, the story's state words for it are a short
+statement of the behaviour that was agreed, and belong in the hand-off to
+whoever builds it.
