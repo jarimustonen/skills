@@ -18,7 +18,7 @@
   S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.title = d.number ? `${d.number} · ${d.name}` : d.name; });
   // A round captured in several themes shows the one its page asks for.
   const THEMES = S.themes.length ? S.themes : ['default'];
-  let theme = THEMES[0];
+  let theme = THEMES.includes(window.START_THEME) ? window.START_THEME : THEMES[0];
   if (S.themes.length) document.documentElement.dataset.theme = theme;
 
   // ---------- Time ----------
@@ -98,7 +98,11 @@
   const pictures = [], loads = [];
   // A beat's picture, and before it the same page scrolled to what is pressed
   // next, when that was out of sight.
-  beats.forEach((b) => { b.frames = {}; b.befores ??= null; b.beforeFrames = {}; for (const name of THEMES) { if (b.befores) b.beforeFrames[name] = frame(b.befores[name]); b.frames[name] = frame(b.shots[name]); } });
+  // Only the theme on show is built at the start, since every picture is a
+  // document to load; another is built when it is first asked for.
+  beats.forEach((b) => { b.frames = {}; b.befores ??= null; b.beforeFrames = {}; });
+  const build = (name) => { if (beats[0].frames[name]) return; for (const b of beats) { if (b.befores) b.beforeFrames[name] = frame(b.befores[name]); b.frames[name] = frame(b.shots[name]); } };
+  build(theme);
 
   // What part of the prototype fills the window: all of it, or the part a
   // beat's `look` names, in the window's own shape and at most 2.5 times closer.
@@ -236,7 +240,7 @@
   window.FRAME_WORDS = { lang: S.lang, play: L.play, pause: L.pause, full: L.full, exitFull: L.exitFull, position: L.position, title: S.title };
   // Themes, for the packer and a page that follows its reader's.
   window.THEMES = S.themes;
-  window.setTheme = (name) => { if (THEMES.includes(name)) { theme = name; document.documentElement.dataset.theme = name; } };
+  window.setTheme = (name) => { if (THEMES.includes(name)) { theme = name; build(name); document.documentElement.dataset.theme = name; } };
   // The video ends where its story ends, so a page holds that instead of starting over.
   window.LOOP = false;
   // The frame that stands for the video before it plays: an end picture when

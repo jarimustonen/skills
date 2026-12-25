@@ -94,8 +94,8 @@ html[data-theme=dark] { --page: #131615; --demo-ink: #eceeec; --demo-ink-2: #9aa
 main { width: min(100%, calc((100vh - 70px) * 16 / 9)); margin: 0 auto; }
 .demo-box { border: 0; border-radius: 0; box-shadow: none; } .demo-big, .demo-btn, .demo-len { color: #17201a; }
 .demo-chapters { padding: 0 12px 8px; }
-.demo-poster[data-for] ~ .demo-poster[data-for] { display: none; }
-${THEMED.map((n) => `html[data-theme="${n}"] .demo-poster[data-for] { display: none; } html[data-theme="${n}"] .demo-poster[data-for="${n}"] { display: block; }`).join('\n')}
+html:not([data-theme]) .demo-poster[data-for] ~ .demo-poster[data-for] { display: none; }
+${THEMED.map((n) => `html[data-theme="${n}"] .demo-poster[data-for]:not([data-for="${n}"]) { display: none; }`).join('\n')}
 #said { display: none; margin: 0; }
 @media (max-width: 760px) { main { width: 100%; } #said { display: block; min-height: 4.3em; padding: 6px 14px 16px; font-size: 18px; line-height: 1.4; } }`;
 const viewJs = `(() => {

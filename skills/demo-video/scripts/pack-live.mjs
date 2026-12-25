@@ -103,7 +103,7 @@ addEventListener('resize', fitStage); fitStage();
     return true;
   };
   // Before the first frame, so a reader of the other theme sees no flash of this one.
-  if (THEMES.length) setTheme(new URLSearchParams(location.search).get('theme') || THEMES[0]);
+  if (THEMES.length) setTheme(new URLSearchParams(location.search).get('theme') || window.START_THEME || THEMES[0]);
   let playing = false, t = 0, from = 0, frame = 0;
   // Chapters for a host's progress bar: the scene's CHAPTERS, if it has them.
   const CHAPTERS = Array.isArray(window.CHAPTERS)

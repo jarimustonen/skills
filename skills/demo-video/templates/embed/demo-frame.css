@@ -11,6 +11,7 @@
    rule at the end, still only after the scene has answered. */
 .demo-poster { object-fit: cover; transition: opacity 180ms ease-out; }
 .demo-box:not([data-state="idle"]):not([data-loading]) .demo-poster { opacity: 0; }
+.demo-box[data-loading][data-sought] .demo-poster { opacity: .25; }
 .demo-frame { pointer-events: none; background: transparent; }
 .demo-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
 .demo-box[data-state="idle"] :is(.demo-hit, .demo-corner) { display: none; }

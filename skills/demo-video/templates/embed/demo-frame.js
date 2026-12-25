@@ -50,7 +50,10 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
     d.want = true;
     if (d.frame) { if (at != null) send('seek', { t: at }); return send('play'); }
     const f = (d.frame = document.createElement('iframe'));
-    f.className = 'demo-frame'; if (fig.dataset.demoSrcdoc) f.srcdoc = JSON.parse(document.getElementById(fig.dataset.demoSrcdoc).textContent); else f.src = fig.dataset.demo; f.title = box.querySelector('.demo-poster').alt; f.setAttribute('sandbox', 'allow-scripts'); f.tabIndex = -1;
+    f.className = 'demo-frame'; const theme = document.documentElement.dataset.theme;
+    // An inline scene is told the page's theme before it draws anything, so it
+    // starts in it (and may prepare only that one); one framed by address gets ?theme=.
+    if (fig.dataset.demoSrcdoc) f.srcdoc = JSON.parse(document.getElementById(fig.dataset.demoSrcdoc).textContent).replace(/<head(\s[^>]*)?>/i, (m) => (theme ? `${m}<script>window.START_THEME = ${JSON.stringify(theme)};</` + 'script>' : m)); else f.src = fig.dataset.demo; f.title = box.querySelector('.demo-poster').alt; f.setAttribute('sandbox', 'allow-scripts'); f.tabIndex = -1;
     f.addEventListener('load', () => {
       // A page with a theme says so on <html data-theme>; the scene is told
       // before it plays, and again whenever the page changes it.
@@ -61,6 +64,8 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
       setTimeout(d.reveal, 4000); // a scene that never answers still shows
     }, { once: true });
     box.dataset.loading = '';
+    // Started from a chapter, the poster is of another moment: it dims until the scene is there.
+    box.toggleAttribute('data-sought', at != null);
     box.querySelector('.demo-poster').before(f);
     d.playing = true; // shown as playing until the scene answers
     d.show();
