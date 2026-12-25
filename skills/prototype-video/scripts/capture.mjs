@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// Turns a story (example/story.mjs shows the format) into a scene directory:
+//
+//   node capture.mjs <story.mjs> <scene-dir> [--video-skill <dir>]
+//
+// For every moment and direction it opens the prototype at that address in a
+// browser, does what each beat says a person does, and after each one takes
+// the page as it stands: its DOM with form values and scroll positions, and
+// every style rule in force. The scene shows those captures in frames of the
+// prototype's own size, so the video's pictures are the prototype's markup
+// and CSS, laid out again by the browser, and not drawings of it. What a
+// capture cannot carry is said in SKILL.md.
+//
+// <scene-dir> gets scene.html, scene.css, scene.js (from ../scene), the video
+// skill's scene-kit.*, and shots.js with the story and the captures. Render,
+// check and pack scene.html with the video skill's scripts. Run it again when
+// the prototype or the story changes; it overwrites only those files.
+//
+// The video skill (demo-video) is looked for beside this skill, or at
+// --video-skill or DEMO_VIDEO_SKILL. Its scripts/_browser.mjs says how
+// Playwright and the browser are found.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const { values: opt, positionals: [storyFile, outDir] } = parseArgs({ allowPositionals: true, options: { 'video-skill': { type: 'string' } } });
+if (!storyFile || !outDir) { console.error('usage: node capture.mjs <story.mjs> <scene-dir> [--video-skill <dir>]'); process.exit(2); }
+const fail = (msg) => { console.error(`capture: ${msg}`); process.exit(1); };
+const videoSkill = resolve(opt['video-skill'] || process.env.DEMO_VIDEO_SKILL || join(here, '../../demo-video'));
+if (!existsSync(join(videoSkill, 'scripts/_browser.mjs'))) fail(`the video skill is not at ${videoSkill}; pass --video-skill <its directory>`);
+const { launch } = await import(pathToFileURL(join(videoSkill, 'scripts/_browser.mjs')).href);
+
+const story = (await import(`${pathToFileURL(resolve(storyFile)).href}?${Date.now()}`)).default;
+const KINDS = ['ok', 'wait', 'stop', 'gone', 'moved', 'ask', 'none'];
+const ACTS = ['click', 'type', 'press', 'hover'];
+
+// ---------- What the story must say before a browser is worth starting ----------
+{
+  const bad = [];
+  for (const k of ['title', 'prototype', 'directions', 'moments']) if (!story?.[k]) bad.push(`the story has no ${k}`);
+  if (bad.length) fail(bad.join('; '));
+  const ids = story.directions.map((d) => d.id);
+  for (const d of story.directions) if (!d.id || !d.name || d.open == null) bad.push(`a direction needs id, name and open (${JSON.stringify(d.id ?? d.name)})`);
+  for (const m of story.moments) {
+    if (!m.id || !m.name) bad.push('a moment needs id and name');
+    const shown = ids.filter((id) => m[id]);
+    if (!shown.length) bad.push(`moment ${m.id} shows no direction`);
+    for (const id of shown) {
+      const beats = m[id].beats ?? [];
+      if (!beats.length) bad.push(`${m.id}/${id} has no beats`);
+      if (beats[0] && !beats[0].caption) bad.push(`${m.id}/${id}: the first beat needs a caption`);
+      if (beats[0] && ACTS.some((a) => beats[0][a])) bad.push(`${m.id}/${id}: the first beat is the picture the address opens; put the action in the next beat`);
+      beats.forEach((b, i) => {
+        if (i && !ACTS.some((a) => b[a])) bad.push(`${m.id}/${id} beat ${i + 1}: say what the person does (${ACTS.join(', ')})`);
+        for (const t of b.things ?? []) if (!KINDS.includes(t[2])) bad.push(`${m.id}/${id} beat ${i + 1}: kind "${t[2]}" is not one of ${KINDS.join(', ')}`);
+      });
+    }
+  }
+  if (story.choice?.recommend && !ids.includes(story.choice.recommend)) bad.push(`choice.recommend names no direction: ${story.choice.recommend}`);
+  if (bad.length) fail(`the story needs fixing:\n  ${bad.join('\n  ')}`);
+}
+
+const base = /^[a-z]+:\/\//.test(story.prototype) ? story.prototype : pathToFileURL(resolve(dirname(resolve(storyFile)), story.prototype)).href;
+const address = (open) => new URL(open ?? '', base).href;
+const viewport = { width: 1100, height: 720, ...story.viewport };
+
+// ---------- In the page ----------
+// Wait until the page has stopped changing: fonts in, every animation that
+// ends has ended, and a moment more for what a script does next.
+const settle = (page, ms = 250) => page.evaluate(async (ms) => {
+  await new Promise((r) => setTimeout(r, 60));
+  await document.fonts.ready;
+  const ending = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime));
+  await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((r) => setTimeout(r, 3000))]);
+  await new Promise((r) => setTimeout(r, ms));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}, ms);
+
+// The page as it stands. Style rules are read from the CSSOM, so rules a
+// library inserted without writing a <style> text are there too.
+const take = (page) => page.evaluate(() => {
+  const abs = (u, from) => { try { return new URL(u, from).href; } catch { return u; } };
+  const sheet = (s) => {
+    let rules;
+    try { rules = [...s.cssRules]; } catch { return `/* could not be read: ${s.href} */`; }
+    const text = rules.map((r) => r.cssText).join('\n').replace(/url\((["']?)([^)"']+)\1\)/g, (m, q, u) => (/^(data:|#)/.test(u) ? m : `url("${abs(u, s.href || document.baseURI)}")`));
+    return s.media?.mediaText ? `@media ${s.media.mediaText} {\n${text}\n}` : text;
+  };
+  const css = [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].filter((s) => !s.disabled).map(sheet).join('\n');
+  const root = document.documentElement, copy = root.cloneNode(true);
+  const real = root.querySelectorAll('*'), twin = copy.querySelectorAll('*');
+  real.forEach((el, i) => {
+    const c = twin[i];
+    if (el instanceof HTMLInputElement) { if (el.type === 'checkbox' || el.type === 'radio') c.toggleAttribute('checked', el.checked); else c.setAttribute('value', el.value); }
+    else if (el instanceof HTMLTextAreaElement) c.textContent = el.value;
+    else if (el instanceof HTMLOptionElement) c.toggleAttribute('selected', el.selected);
+    else if (el instanceof HTMLImageElement) { c.setAttribute('src', el.currentSrc || el.src); c.removeAttribute('srcset'); c.removeAttribute('loading'); }
+    else if (el instanceof HTMLCanvasElement) { try { const img = document.createElement('img'); img.src = el.toDataURL(); img.className = el.className; img.style.cssText = el.style.cssText; img.width = el.clientWidth; img.height = el.clientHeight; c.replaceWith(img); } catch { /* a tainted canvas stays empty */ } }
+    else if (el instanceof HTMLIFrameElement) { c.removeAttribute('src'); c.removeAttribute('srcdoc'); }
+    if (el.scrollTop || el.scrollLeft) c.setAttribute('data-shot-scroll', `${el.scrollLeft},${el.scrollTop}`);
+  });
+  copy.querySelectorAll('script, style, link, noscript, base, meta[http-equiv]').forEach((n) => n.remove());
+  return { attrs: [...root.attributes].map((a) => [a.name, a.value]), body: copy.querySelector('body').outerHTML, css, scroll: [scrollX, scrollY] };
+});
+
+// ---------- Files the captures point at ----------
+const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.avif': 'image/avif', '.svg': 'image/svg+xml' };
+const outside = new Set();
+const inlined = new Map();
+function inline(url) {
+  if (!url.startsWith('file:')) { if (/^https?:/.test(url)) outside.add(url); return url; }
+  if (!inlined.has(url)) {
+    const file = fileURLToPath(url.split(/[?#]/)[0]);
+    inlined.set(url, existsSync(file) ? `data:${MIME[extname(file).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(file).toString('base64')}` : url);
+  }
+  return inlined.get(url);
+}
+const inlineCss = (css) => css.replace(/url\("((?:file|https?):[^"]+)"\)/g, (m, u) => `url("${inline(u)}")`);
+const inlineBody = (html) => html.replace(/(<img\b[^>]*?\bsrc=")((?:file|https?):[^"]+)(")/g, (m, a, u, z) => a + inline(u) + z);
+
+// ---------- Capture ----------
+const browser = await launch();
+const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+const styles = [], chapters = [], problems = [];
+const act = async (page, beat) => {
+  const kind = ACTS.find((a) => beat[a]);
+  if (kind === 'press') return { kind, rect: null, run: () => page.keyboard.press(beat.press) };
+  const [selector, text] = kind === 'type' ? beat.type : [beat[kind]];
+  const target = page.locator(selector).first();
+  if (!(await target.count())) throw new Error(`nothing matches ${selector}`);
+  await target.scrollIntoViewIfNeeded();
+  const b = await target.boundingBox();
+  if (!b) throw new Error(`${selector} is not visible`);
+  const run = kind === 'click' ? () => target.click() : kind === 'hover' ? () => target.hover() : () => target.fill(text);
+  return { kind, rect: { x: b.x, y: b.y, w: b.width, h: b.height }, text, run };
+};
+try {
+  for (const [mi, moment] of story.moments.entries()) {
+    for (const [di, direction] of story.directions.entries()) {
+      const part = moment[direction.id];
+      if (!part) continue;
+      const where = `${moment.id}/${direction.id}`;
+      const page = await context.newPage();
+      page.on('pageerror', (e) => problems.push(`${where}: ${e}`));
+      const open = part.open ?? direction.open;
+      await page.goto(address(open), { waitUntil: 'load' });
+      await settle(page, part.settle);
+      for (const step of part.prepare ?? []) { await (await act(page, step)).run(); await settle(page, part.settle); }
+      const beats = [];
+      for (const [bi, beat] of part.beats.entries()) {
+        let did = null;
+        try {
+          if (bi) { const a = await act(page, beat); did = { kind: a.kind, rect: a.rect, text: a.text }; await a.run(); await settle(page, beat.settle ?? part.settle); }
+        } catch (e) { throw new Error(`${where} beat ${bi + 1}: ${e.message.split('\n')[0]}`); }
+        let look = null;
+        if (beat.look) { const b = await page.locator(beat.look).first().boundingBox().catch(() => null); if (!b) throw new Error(`${where} beat ${bi + 1}: look ${beat.look} is not on the page`); look = { x: b.x, y: b.y, w: b.width, h: b.height }; }
+        const shot = await take(page);
+        const css = inlineCss(shot.css);
+        let style = styles.indexOf(css);
+        if (style < 0) style = styles.push(css) - 1;
+        beats.push({ caption: beat.caption ?? null, things: beat.things ?? null, act: did, look, shot: { attrs: shot.attrs, body: inlineBody(shot.body), style, scroll: shot.scroll } });
+      }
+      chapters.push({ moment: mi, direction: di, address: open, beats });
+      await page.close();
+      console.log(`${where}: ${beats.length} picture${beats.length > 1 ? 's' : ''}`);
+    }
+  }
+} catch (e) {
+  await browser.close();
+  fail(e.message);
+}
+await browser.close();
+if (problems.length) fail(`the prototype threw while it was captured:\n  ${problems.join('\n  ')}`);
+
+// ---------- The scene directory ----------
+mkdirSync(outDir, { recursive: true });
+for (const f of ['scene.html', 'scene.css', 'scene.js']) copyFileSync(join(here, '../scene', f), join(outDir, f));
+for (const f of ['scene-kit.js', 'scene-kit.css']) copyFileSync(join(videoSkill, 'lib', f), join(outDir, f));
+const data = {
+  title: story.title, lang: story.lang ?? 'en', labels: story.labels ?? {}, viewport, prototype: story.prototype,
+  directions: story.directions.map(({ id, name, axis, wins, costs, try: tryIt, today }) => ({ id, name, axis, wins, costs, try: tryIt, today: !!today })),
+  moments: story.moments.map(({ id, name }) => ({ id, name })),
+  choice: story.choice ?? null, styles, chapters,
+};
+const js = `window.STORY = ${JSON.stringify(data)};\n`;
+writeFileSync(join(outDir, 'shots.js'), js);
+console.log(`${join(outDir, 'scene.html')}: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.beats.length, 0)} pictures, shots.js ${(Buffer.byteLength(js) / 1e6).toFixed(1)} MB`);
+if (outside.size) console.log(`note: ${outside.size} file(s) are fetched from the network when the scene runs, so a packed copy will not pass check-live:\n  ${[...outside].slice(0, 5).join('\n  ')}`);

@@ -1,0 +1,62 @@
+// The story of a video that presents a prototype round: what is shown, in what
+// order, and what is said about it. capture.mjs reads it, opens the prototype
+// at each address, takes the page as it stands at every beat, and writes a
+// scene from it. Times are not written here: each beat lasts as long as its
+// caption takes to read.
+export default {
+  // The decision, as the viewer would put it. It heads the side panel.
+  title: 'What should deleting a note do?',
+  lang: 'en',
+  // The round's own page, as a path beside this file or an address.
+  prototype: 'prototype.html',
+  // The size the prototype is opened at. The picture is enlarged to fill its
+  // part of the frame, so a narrow size is what makes its words readable.
+  viewport: { width: 700, height: 440 },
+
+  // In picker order, with the picker's names. `open` is the direction's
+  // address; wins, costs and try are the last picture's three lines.
+  directions: [
+    { id: 'ask', name: 'Ask first', axis: 'A question before anything is deleted', open: '?v=1',
+      wins: 'Deleting is rare and a note is hard to write again', costs: 'One more press on every delete, read or not',
+      try: 'How the question feels the fifth time in a row' },
+    { id: 'undo', name: 'Undo after', axis: 'Deleted at once, taken back if wrong', open: '?v=2',
+      wins: 'People clear many notes in one sitting', costs: 'After six seconds a mistake stays a mistake',
+      try: 'Whether six seconds is long enough to notice' },
+  ],
+
+  // One situation per moment, shown in every direction from the same start.
+  // A moment names each direction by id. The first beat is the picture the
+  // address opens; each later beat is one thing a person does (click, type,
+  // press) and the picture after it. `things` are what the side panel lists:
+  // [what, what became of it as a word, kind], where kind colours the word
+  // (ok, stop, gone, moved, wait, ask, none). A beat without a caption keeps
+  // the one before it; a beat without things keeps those.
+  moments: [
+    { id: 'delete', name: 'You delete a note',
+      ask: { beats: [
+        { caption: 'You press Delete on a note.', things: [['The note', 'in the list', 'ok'], ['You', 'not asked yet', 'none']] },
+        { click: '[data-del="gift"]', caption: 'You are asked first. Nothing is deleted yet.', things: [['The note', 'still in the list', 'ok'], ['You', 'asked once', 'ask']] },
+        { click: '[data-confirm]', caption: 'After your answer the note is gone for good.', things: [['The note', 'deleted', 'gone'], ['You', 'answered', 'ok']] },
+      ] },
+      undo: { beats: [
+        { caption: 'You press Delete on the same note.', things: [['The note', 'in the list', 'ok'], ['You', 'not asked', 'none']] },
+        { click: '[data-del="gift"]', caption: 'It is deleted at once. You can take it back for six seconds.', things: [['The note', 'deleted, can come back', 'wait'], ['You', 'not asked', 'none']] },
+      ] } },
+    { id: 'mistake', name: 'It was the wrong note',
+      ask: { open: '?v=1&at=deleted', beats: [
+        { caption: 'If it was the wrong note, there is no way back.', things: [['The note', 'gone for good', 'gone'], ['A way back', 'none', 'none']] },
+      ] },
+      undo: { open: '?v=2&at=deleted', beats: [
+        { caption: 'If it was the wrong note, you press Undo.', things: [['The note', 'deleted, can come back', 'wait'], ['A way back', 'Undo, for six seconds', 'ask']] },
+        { click: '[data-undo]', caption: 'The note is back where it was.', things: [['The note', 'back in the list', 'ok'], ['A way back', 'used', 'ok']] },
+      ] } },
+  ],
+
+  // The last picture. `recommend` and `because` are the maker's view and are
+  // marked as such; leave them out when there is none.
+  choice: {
+    question: 'One thing is yours to choose: ask before deleting, or let people undo?',
+    recommend: 'undo',
+    because: 'Notes are cleared often and written quickly.',
+  },
+};

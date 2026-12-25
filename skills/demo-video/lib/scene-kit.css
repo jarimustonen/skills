@@ -1,0 +1,22 @@
+/* scene-kit.css: the stage, the pointer and the caption band that
+   scene-kit.js draws. Load it after the product's own CSS. The colours are
+   plain values; a scene replaces them with the product's tokens. */
+
+/* A transition makes a frame depend on the frame before it. The product's
+   keyframe animations stay, held at t by Kit.holdAnimations. */
+*, *::before, *::after { transition: none !important; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+
+/* The pointer lives in #world; Kit.pointer scales it against the zoom. */
+#pointer { position: absolute; left: 0; top: 0; z-index: 20; width: 26px; height: 26px; transform-origin: 0 0; pointer-events: none; opacity: 0; }
+#pointer svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(16, 24, 40, .25)); }
+#pointer i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid #2563eb; border-radius: 50%; opacity: 0; }
+
+/* The caption band stays on the frame, bottom centre. Two lines reach about
+   200 px up, which is the `band` a view keeps clear. */
+#caption { position: absolute; left: 0; right: 0; bottom: 52px; z-index: 30; width: fit-content; max-width: 1500px; margin: 0 auto; padding: 16px 30px; border-radius: 18px;
+  background: rgba(20, 24, 28, .92); color: #fff; font: 500 32px/1.3 system-ui, sans-serif; text-align: center; text-wrap: balance; opacity: 0; }
+#caption b { font-weight: 650; }
+#caption code { font: 500 .88em ui-monospace, monospace; }

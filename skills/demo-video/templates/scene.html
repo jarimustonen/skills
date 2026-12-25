@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo · starter</title>
+<!-- The product's own CSS goes first (linked or vendored), then the kit's. -->
+<link rel="stylesheet" href="scene-kit.css">
+<style>
+  /* A stand-in for the product's window. Replace it with the product's markup
+     and CSS; nothing below the kit depends on these rules. */
+  #stage { background: #eceff3; }
+  .app { position: absolute; left: 320px; top: 110px; width: 1280px; height: 760px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(16, 24, 40, .1); font: 20px/1.4 system-ui, sans-serif; }
+  .list { position: absolute; inset: 40px 40px 120px 320px; overflow: hidden; }
+  .note { margin-bottom: 14px; padding: 16px 20px; border-radius: 12px; background: #f1f4f8; }
+  .add { position: absolute; right: 40px; bottom: 40px; padding: 12px 20px; border-radius: 10px; background: #2563eb; color: #fff; }
+  .add.pressed { box-shadow: 0 0 0 5px rgba(37, 99, 235, .3); }
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"><div class="app">
+  <div class="list"><div class="notes">
+    <div class="note" id="first">Call the plumber about the kitchen tap.</div>
+    <div class="note" id="second">Tuesday 9:00, plumber confirmed.</div>
+  </div></div>
+  <div class="add" id="add">Add note</div>
+</div></div></div>
+<script src="scene-kit.js"></script>
+<script>
+// Every time in one place, so retiming is one edit.
+const T = { press: 2.4, added: 2.6, end: 13 };
+// A page gives the video its title, so the copy that runs on a page has no end
+// card; a video shared without a page may want one. pack-live.mjs sets
+// window.LIVE_PAGE, so one source serves both:
+//   const CARD = window.LIVE_PAGE ? 0 : 3;   window.DURATION = T.end + CARD;
+window.DURATION = T.end;
+window.FPS = 60;
+// The chapter bar under the video on a page: one chapter per step a viewer
+// would pick, named in the viewer's words, from 0 to DURATION without gaps.
+window.CHAPTERS = [{ label: 'Add a note', start: 0, end: 6.5 }, { label: 'It stays in order', start: 6.5, end: T.end }];
+// Second person, as possibilities; check-captions.mjs holds each to its reading time.
+window.CAPTIONS = [
+  [0.2, 6.3, 'You can add a note with one press.'],
+  [6.6, 12.8, 'It lands under the note it follows.'],
+];
+
+const $ = (s) => document.querySelector(s);
+const app = $('.app'), add = $('#add'), second = $('#second');
+const BAND = 210, inWindow = () => Kit.grown(Kit.box(app), 14);
+const cam = Kit.camera({
+  shots: {
+    wide: () => Kit.view.whole(Kit.box(app), { band: BAND, pad: 30 }),
+    button: () => Kit.view.around(Kit.box(add), { width: 1000, within: inWindow(), band: BAND }),
+    // `second` is not laid out before it arrives, so the shot is measured from #first until then.
+    note: () => Kit.view.around(Kit.box(second, $('#first')), { width: 1000, within: inWindow(), band: BAND }),
+  },
+  // One move at a time, and a move to something new only once it is there.
+  moves: [{ at: 0, shot: 'wide' }, { at: 0.8, over: 0.9, shot: 'button' }, { at: T.added + 0.6, over: 1, shot: 'note' }, { at: T.end - 3, over: 1.2, shot: 'wide' }],
+});
+
+window.seek = (t) => {
+  Kit.arrive(second, t, T.added);
+  // The pressed control lights just before the change it causes.
+  add.classList.toggle('pressed', t >= T.press - 0.25 && t < T.press + 0.15);
+  cam(t);
+  Kit.pointer(t, [{ at: 0.9, to: Kit.point(add, -1.5, -1) }, { at: T.press, to: Kit.point(add), click: true }, { at: T.press + 1.2, to: Kit.point(add, -1, -1.5) }], [0.9, T.press + 1.4]);
+  Kit.captions(t, window.CAPTIONS);
+  Kit.holdAnimations(t);
+};
+window.ready = document.fonts.ready.then(() => window.seek(0));
+</script>
+</body>
+</html>

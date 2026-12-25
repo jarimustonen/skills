@@ -1,0 +1,198 @@
+// Lays out and times the story in shots.js (window.STORY, written by
+// capture.mjs). The order is: each moment in turn, and inside it each
+// direction from the same start; then the choice. Nothing is timed by hand:
+// a beat lasts as long as its caption takes to read, so retiming is editing
+// the story's words. Everything drawn is a function of t.
+(() => {
+  const S = window.STORY, { span, pulse, ease, mix } = Kit;
+  // The scene's own words. A story in another language replaces them in `labels`.
+  const L = { prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
+  document.documentElement.lang = S.lang;
+  document.title = S.title;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // A direction keeps one number, one name and one colour through the video.
+  // The number is its place in the picker, so it is also the key to press.
+  const HUES = ['#2563eb', '#b45309', '#7c3aed', '#0f766e', '#be185d'];
+  let n = 0;
+  S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.hue = d.today ? '#334155' : HUES[(n - 1) % HUES.length]; });
+
+  // ---------- Time ----------
+  // A caption is read while its picture is watched, so it stays 1.5 s plus a
+  // second for every 15 characters, and never under 3 s (the video skill's
+  // check-captions.mjs holds the same rule). A beat in which a person does
+  // something starts with LEAD seconds of the pointer going there.
+  const plain = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&\w+;/g, 'x');
+  const need = (h) => Math.max(3, 1.5 + plain(h).length / 15);
+  const LEAD = 1.4, ENTER = 0.5, AFTER = 2.2;
+  const CAPTIONS = [], CHAPTERS = [], TRY = [], beats = [];
+  let t = 0;
+  S.chapters.forEach((c, ci) => {
+    const d = S.directions[c.direction], m = S.moments[c.moment];
+    c.start = t;
+    c.firstOfMoment = ci === 0 || S.chapters[ci - 1].moment !== c.moment;
+    let caption = null;
+    c.beats.forEach((b, i) => {
+      const before = i ? LEAD : ENTER, last = beats.at(-1);
+      b.chapter = c; b.start = t; b.swap = t + (i ? LEAD : 0);
+      b.things ??= i ? c.beats[i - 1].things : [];
+      // A word that differs from the picture before it is marked for a moment,
+      // within a moment also from one direction to the next: that is where
+      // the directions part.
+      const was = new Map((last && last.chapter.moment === c.moment ? last.things : []).map(([name, word]) => [name, word]));
+      b.changed = b.things.map(([name, word]) => was.has(name) && was.get(name) !== word);
+      if (b.caption) { if (caption) caption[1] = t; caption = [t, t, b.caption]; CAPTIONS.push(caption); }
+      t += b.caption ? Math.max(need(b.caption) + 0.7, before + AFTER) : before + AFTER;
+      beats.push(b);
+    });
+    caption[1] = t;
+    c.end = t;
+    t = +t.toFixed(2);
+    c.end = t; caption[1] = t;
+    CHAPTERS.push({ label: S.moments.length > 1 ? `${m.name}: ${d.name}` : d.name, start: c.start, end: t });
+    TRY.push({ start: c.start, end: t, address: c.address, direction: d.name });
+  });
+  // The choice: every card says the same things in the same order, a row at a
+  // time across all cards, so the eye compares along the row.
+  const STEP = 1.5, proposals = S.directions.filter((d) => !d.today);
+  const choice = S.choice && { start: t, rows: 4 + (S.choice.recommend || S.choice.because ? 1 : 0) };
+  if (choice) {
+    const words = [S.choice.question, S.choice.because, ...proposals.flatMap((d) => [d.name, d.axis, d.wins, d.costs, d.try])].join(' ');
+    // Read to decide, and the viewer can pause on it: quicker than a caption's pace.
+    t += Math.min(24, Math.max(0.7 + choice.rows * STEP + 4, 1.5 + words.length / 22));
+    t = +t.toFixed(2);
+    choice.shown = choice.start + 0.7 + (choice.rows - 1) * STEP + 0.6;
+    CHAPTERS.push({ label: L.choice, start: choice.start, end: t });
+  }
+  const DURATION = t;
+
+  // ---------- The prototype's pictures ----------
+  // Each capture is a document of its own in a frame of the prototype's size,
+  // so its CSS, media queries and fixed positions behave as they did.
+  const { width: VW, height: VH } = S.viewport;
+  const AREA = { x: 40, y: 92, w: 1230, h: 764 }, K0 = Math.min(AREA.w / VW, AREA.h / VH);
+  const WIN = { w: VW * K0, h: VH * K0, x: AREA.x + (AREA.w - VW * K0) / 2, y: AREA.y };
+  const win = $('window'), frames = $('frames'), tab = $('tab'), press = $('press');
+  Object.assign(win.style, { left: `${WIN.x - 3}px`, top: `${WIN.y - 3}px`, width: `${WIN.w}px`, height: `${WIN.h}px` });
+  const restore = 'for (const e of document.querySelectorAll("[data-shot-scroll]")) { const [x, y] = e.dataset.shotScroll.split(","); e.scrollLeft = +x; e.scrollTop = +y; }';
+  const loads = beats.map((b) => {
+    const f = document.createElement('iframe'), s = b.shot;
+    f.width = VW; f.height = VH; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.srcdoc = `<!doctype html><html ${s.attrs.map(([k, v]) => `${k}="${esc(v)}"`).join(' ')}><head><meta charset="utf-8"><style>${S.styles[s.style].replace(/<\/style/gi, '<\\/style')}</style>`
+      + `<style>html { overflow: hidden !important; } *, *::before, *::after { transition: none !important; caret-color: transparent !important; }</style></head>${s.body}`
+      + `<script>${restore} scrollTo(${s.scroll[0]}, ${s.scroll[1]});</` + 'script></html>';
+    b.frame = f;
+    frames.append(f);
+    return new Promise((done) => { f.addEventListener('load', done, { once: true }); setTimeout(done, 15000); });
+  });
+
+  // What part of the prototype fills the window: all of it, or the part a
+  // beat's `look` names, in the window's own shape and at most 2.5 times closer.
+  const whole = { x: 0, y: 0, w: VW, h: VH };
+  const lookAt = (r) => {
+    if (!r) return whole;
+    const w = Math.min(VW, Math.max(VW / 2.5, r.w + 48, (r.h + 48) * VW / VH)), h = w * VH / VW;
+    return { x: Math.min(Math.max(0, r.x + r.w / 2 - w / 2), VW - w), y: Math.min(Math.max(0, r.y + r.h / 2 - h / 2), VH - h), w, h };
+  };
+  beats.forEach((b) => { b.view = lookAt(b.look); });
+  const beatAt = (at) => beats.findLast((b) => at >= b.start) ?? beats[0];
+  // The picture on screen: the beat's own once its action has happened.
+  const shown = (b, at) => (at >= b.swap ? b : beats[beats.indexOf(b) - 1]);
+  function viewAt(at) {
+    const b = beatAt(at), i = b.chapter.beats.indexOf(b);
+    if (!i) return b.view;
+    const from = b.chapter.beats[i - 1].view, p = ease.soft(span(at, b.swap + 0.15, b.swap + 0.95));
+    const w = from.w * (b.view.w / from.w) ** p;
+    return { x: mix(from.x + from.w / 2, b.view.x + b.view.w / 2, p) - w / 2, y: mix(from.y + from.h / 2, b.view.y + b.view.h / 2, p) - w * VH / VW / 2, w, h: w * VH / VW };
+  }
+  // A point of the prototype's page, in the stage's pixels, at moment `at`.
+  const onStage = (x, y, at) => { const v = viewAt(at), k = WIN.w / v.w; return [WIN.x + (x - v.x) * k, WIN.y + (y - v.y) * k]; };
+
+  // ---------- The pointer ----------
+  // It is there for everything a person does, so no change happens by itself:
+  // it arrives, the control is ringed, and only then does the picture change.
+  let now = 0;
+  const acts = beats.filter((b) => b.act?.rect);
+  const centre = (b) => () => onStage(b.act.rect.x + b.act.rect.w / 2, b.act.rect.y + b.act.rect.h / 2, now);
+  const stops = acts.flatMap((b) => [
+    { at: b.start + 0.1, to: () => { const [x, y] = centre(b)(); return [x + 150, y + 110]; } },
+    { at: b.swap, to: centre(b), click: true },
+    { at: b.swap + 0.9, to: centre(b) },
+  ]);
+  const pointing = acts.map((b) => [b.start + 0.1, b.swap + 1]);
+
+  // ---------- The side panel ----------
+  $('things-title').textContent = L.things;
+  let drawn = {};
+  const once = (key, value, draw) => { if (drawn[key] !== value) { drawn[key] = value; draw(); } };
+  function panel(at, c, b) {
+    const d = S.directions[c.direction], m = S.moments[c.moment];
+    once('direction', c.direction, () => {
+      $('world').style.setProperty('--hue', d.hue);
+      tab.innerHTML = `${d.number ? `${d.number} · ` : ''}${esc(d.name)}`;
+      $('badge').textContent = d.today ? L.today : L.prototype;
+      $('badge').toggleAttribute('data-today', d.today);
+      $('axis').textContent = d.axis ?? '';
+      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction ? ' data-on' : ''} style="--hue: ${x.hue}">${x.number ? `<b>${x.number}</b>` : ''}${esc(x.name)}</li>`).join('');
+    });
+    once('moment', c.moment, () => { $('count').textContent = `${c.moment + 1} / ${S.moments.length}`; $('moment').textContent = m.name; });
+    once('things', beats.indexOf(b), () => {
+      $('things').innerHTML = b.things.map(([name, word, kind]) => `<li><span>${esc(name)}</span><b class="state" data-kind="${kind}">${esc(word)}</b></li>`).join('');
+    });
+    const k = pulse(at, b.swap, b.swap + 1.5, 0.3);
+    [...$('things').children].forEach((li, i) => { li.style.boxShadow = b.changed[i] && k ? `inset 0 0 0 ${4 * k}px ${d.hue}` : ''; });
+  }
+
+  // ---------- The choice ----------
+  if (choice) {
+    const view = S.choice.recommend || S.choice.because;
+    const pick = S.directions.find((d) => d.id === S.choice.recommend);
+    $('choice').innerHTML = `<p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div class="card" style="--hue: ${d.hue}">
+      <h3 data-row="0"><b>${d.number}</b> · ${esc(d.name)}</h3><p class="axis" data-row="0">${esc(d.axis)}</p>
+      <dl><div data-row="1"><dt>${esc(L.wins)}</dt><dd>${esc(d.wins)}</dd></div><div data-row="2"><dt>${esc(L.costs)}</dt><dd>${esc(d.costs)}</dd></div><div data-row="3"><dt>${esc(L.tryIt)}</dt><dd>${esc(d.try)}</dd></div></dl></div>`).join('')}</div>
+      ${view ? `<p class="view" data-row="4"><b>${esc(L.view)}</b>${pick ? `${pick.number} · ${esc(pick.name)} (${esc(L.recommended)}). ` : ''}${esc(S.choice.because)}</p>` : ''}`;
+  }
+  const rows = [...document.querySelectorAll('#choice [data-row]')];
+
+  // ---------- A frame ----------
+  window.seek = (at) => {
+    now = at;
+    const inChoice = choice && at >= choice.start;
+    const b = beatAt(inChoice ? choice.start - 1e-3 : at), c = b.chapter, on = shown(b, at);
+    for (const x of beats) x.frame.style.visibility = x === on && !inChoice ? 'visible' : 'hidden';
+    const v = viewAt(at), k = WIN.w / v.w;
+    frames.style.transform = `translate(${-v.x * k}px, ${-v.y * k}px) scale(${k})`;
+    // Where the frame's document can be reached (a render from disk), its
+    // animations are held to t; on a page they run by the clock.
+    try { for (const a of on.frame.contentDocument.getAnimations()) { const end = a.effect.getComputedTiming().endTime; a.pause(); a.currentTime = Number.isFinite(end) ? end : at * 1000; } } catch { /* another origin */ }
+    panel(at, c, on);
+    // A new direction comes in from blank, so it reads as another take of the same situation.
+    const enter = c.start ? span(at, c.start, c.start + 0.35) : 1, leave = inChoice ? 1 - span(at, choice.start, choice.start + 0.4) : 1;
+    win.style.opacity = tab.style.opacity = String(Math.min(enter, leave));
+    $('panel').style.opacity = String(Math.min(c.firstOfMoment ? enter : 1, leave));
+    const [tx, ty] = [WIN.x - 3, WIN.y - 3 - tab.offsetHeight];
+    tab.style.left = `${tx}px`; tab.style.top = `${ty}px`;
+    const act = b.act?.rect && at >= b.swap - 0.35 && at < b.swap ? b.act.rect : null;
+    if (act) { const [x, y] = onStage(act.x, act.y, at); Object.assign(press.style, { left: `${x - WIN.x - 6}px`, top: `${y - WIN.y - 6}px`, width: `${act.w * k + 4}px`, height: `${act.h * k + 4}px` }); }
+    press.style.opacity = act ? '1' : '0';
+    if (stops.length) Kit.pointer(at, stops, inChoice ? [0, 0] : pointing);
+    if (choice) {
+      const fade = Math.min(span(at, choice.start + 0.3, choice.start + 0.8), 1 - span(at, DURATION - 0.4, DURATION - 0.05));
+      $('choice').style.opacity = String(inChoice ? fade : 0);
+      $('choice').style.visibility = inChoice ? '' : 'hidden';
+      for (const r of rows) { const from = choice.start + 0.7 + r.dataset.row * STEP, p = ease.out(span(at, from, from + 0.5)); r.style.opacity = String(p); r.style.transform = `translateY(${(1 - p) * 14}px)`; }
+    }
+    Kit.captions(at, CAPTIONS);
+  };
+
+  window.DURATION = DURATION;
+  window.FPS = 60;
+  window.CHAPTERS = CHAPTERS;
+  window.CAPTIONS = CAPTIONS;
+  // For the page that puts the video beside the live picker: which address
+  // each stretch of the video shows, and the frame that works as its poster.
+  window.TRY = TRY;
+  window.POSTER = choice ? +choice.shown.toFixed(2) : +(S.chapters[0].start + 1).toFixed(2);
+  window.ready = Promise.all([document.fonts.ready, ...loads]).then(() => window.seek(0));
+})();

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype · deleting a note</title>
+<!-- An invented round with two directions, small enough to read in one go.
+     It exists so that story.mjs beside it has something real to capture.
+     What a video needs from a round is all here: a direction has an address
+     (?v=2), and so has a moment inside it (&at=deleted), so any picture can be
+     opened without clicking the way to it. -->
+<style>
+  :root { --ink: #1c2430; --soft: #5b6677; --line: #dfe4ea; --page: #f4f6f8; --card: #fff; --accent: #2563eb; --danger: #c62828; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  .shell { max-width: 620px; margin: 0 auto; padding: 28px 20px 110px; }
+  h1 { margin: 0 0 4px; font-size: 22px; } .sub { margin: 0 0 18px; color: var(--soft); }
+  .note { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .note p { flex: 1; margin: 0; } .note small { display: block; color: var(--soft); }
+  button { font: inherit; cursor: pointer; }
+  .del { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--danger); }
+  .del:hover { border-color: var(--danger); }
+  .veil { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(20, 28, 40, .38); }
+  .ask { width: min(420px, calc(100vw - 40px)); padding: 22px; border-radius: 14px; background: var(--card); box-shadow: 0 20px 50px rgba(20, 28, 40, .25); animation: rise 180ms ease-out; }
+  .ask h2 { margin: 0 0 6px; font-size: 18px; } .ask p { margin: 0 0 18px; color: var(--soft); }
+  .ask div { display: flex; justify-content: flex-end; gap: 8px; }
+  .ask button, .toast button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .ask .go { border-color: var(--danger); background: var(--danger); color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 12px; background: #1c2430; color: #fff; box-shadow: 0 10px 30px rgba(20, 28, 40, .3); animation: rise 180ms ease-out; }
+  .toast button { border-color: transparent; background: rgba(255, 255, 255, .16); color: #fff; }
+  .empty { padding: 26px; border: 1px dashed var(--line); border-radius: 12px; color: var(--soft); text-align: center; }
+  @keyframes rise { from { opacity: 0; translate: 0 8px; } }
+  @media (prefers-reduced-motion: reduce) { .ask, .toast { animation: none; } }
+
+  /* The picker: ../../prototype/PICKER.md, verbatim (MIT, ../../prototype/LICENSE). */
+  .proto-picker {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(10, 10, 10, 0.82);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+      0 8px 24px rgba(0, 0, 0, 0.24),
+      0 2px 6px rgba(0, 0, 0, 0.12);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .proto-picker-highlight {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    will-change: transform;
+  }
+
+  /* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+  .proto-picker[data-ready] .proto-picker-highlight {
+    transition:
+      transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+      width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .proto-picker[data-ready] .proto-picker-highlight { transition: none; }
+  }
+
+  .proto-picker-item {
+    position: relative; /* sits above the highlight */
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    font: inherit;
+    cursor: pointer;
+    transition: color 150ms ease-out;
+  }
+
+  .proto-picker-item:hover {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .proto-picker-item:active {
+    transform: scale(0.97);
+  }
+
+  .proto-picker-item:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 2px;
+  }
+
+  .proto-picker-item[data-active] {
+    color: #fff;
+  }
+
+  .proto-picker-divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .proto-picker-replay {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .proto-picker[data-position="top"] {
+    bottom: auto;
+    top: 24px;
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<nav class="proto-picker" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-active aria-current="true">Ask first</button>
+  <button class="proto-picker-item">Undo after</button>
+</nav>
+<script>
+// The content is the same in both directions; only what deleting does differs.
+const NOTES = [
+  { id: 'tap', text: 'Call the plumber about the kitchen tap', when: 'Today' },
+  { id: 'gift', text: 'Gift ideas for the spring party', when: 'Yesterday' },
+  { id: 'books', text: 'Books to return to the library', when: 'Monday' },
+];
+// One state for the page. A moment is a state with a name, so ?at=<name>
+// opens it; the clicks below reach the same states by hand.
+const MOMENTS = {
+  start: () => ({ gone: null, asking: null, toast: false }),
+  asked: () => ({ gone: null, asking: 'gift', toast: false }),
+  deleted: (v) => ({ gone: 'gift', asking: null, toast: v === 1 }),
+  later: () => ({ gone: 'gift', asking: null, toast: false }),
+};
+let state = MOMENTS.start(), timer;
+const list = () => { const left = NOTES.filter((n) => n.id !== state.gone); return left.length ? left.map((n) => `<div class="note" data-note="${n.id}"><p>${n.text}<small>${n.when}</small></p><button class="del" data-del="${n.id}">Delete</button></div>`).join('') : '<div class="empty">No notes</div>'; };
+const page = (extra) => `<div class="shell"><h1>Notes</h1><p class="sub">${NOTES.length - (state.gone ? 1 : 0)} notes</p>${list()}</div>${extra}`;
+const variants = [
+  // Ask first: nothing is deleted until a question is answered, and then it is gone.
+  () => page(state.asking ? `<div class="veil"><div class="ask" role="alertdialog"><h2>Delete this note?</h2><p>&ldquo;${NOTES.find((n) => n.id === state.asking).text}&rdquo; will be deleted for good.</p><div><button data-cancel>Cancel</button><button class="go" data-confirm>Delete</button></div></div></div>` : ''),
+  // Undo after: deleting happens at once, and can be taken back for a while.
+  () => page(state.toast ? '<div class="toast" role="status">Note deleted <button data-undo>Undo</button></div>' : ''),
+];
+const stage = document.getElementById('stage');
+let current = 0;
+const draw = () => { stage.innerHTML = variants[current](); };
+stage.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  clearTimeout(timer);
+  if (t.dataset.del && current === 0) state.asking = t.dataset.del;
+  else if (t.dataset.del) { state = { gone: t.dataset.del, asking: null, toast: true }; timer = setTimeout(() => { state.toast = false; draw(); }, 6000); }
+  else if ('cancel' in t.dataset) state.asking = null;
+  else if ('confirm' in t.dataset) state = { gone: state.asking, asking: null, toast: false };
+  else if ('undo' in t.dataset) state = MOMENTS.start();
+  draw();
+});
+
+// The picker's wiring: ../../prototype/PICKER.md. The one addition is ?at=.
+const picker = document.querySelector('.proto-picker');
+const highlight = picker.querySelector('.proto-picker-highlight');
+const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+function moveHighlight() { const el = items[current]; highlight.style.width = el.offsetWidth + 'px'; highlight.style.transform = `translateX(${el.offsetLeft}px)`; }
+function setActive(i, moment = 'start') {
+  if (i < 0 || i >= variants.length) return;
+  current = i; clearTimeout(timer);
+  state = (MOMENTS[moment] ?? MOMENTS.start)(i);
+  items.forEach((el, j) => { el.toggleAttribute('data-active', j === i); if (j === i) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
+  moveHighlight();
+  const url = new URL(location); url.searchParams.set('v', i + 1);
+  history.replaceState(null, '', url);
+  draw();
+}
+items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+window.addEventListener('resize', moveHighlight);
+document.addEventListener('keydown', (e) => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const num = parseInt(e.key, 10);
+  if (num >= 1 && num <= variants.length) setActive(num - 1);
+  else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
+  else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
+});
+const q = new URLSearchParams(location.search);
+setActive((parseInt(q.get('v'), 10) || 1) - 1, q.get('at') || 'start');
+requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
+</script>
+</body>
+</html>
