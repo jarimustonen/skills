@@ -73,7 +73,10 @@ direction known to be wrong needs only the moment that shows why.
 **Keeping the directions apart.** The viewer meets several unfamiliar things
 at once and has to hold them through the video. One name and one number for
 each, beside the picture the whole time and the same as in the picker, has
-been enough; the number is then also the key to press when they try it. All
+been enough; the number is then also the key to press when they try it. The
+list of directions is what the eye should find first beside the picture: all
+of them in sight, the one on show unmistakable by size and weight, the others
+plainly seen or still to come, and the words about states quieter than it. All
 the directions belong in one video, since a viewer sent to three would
 compare from memory.
 

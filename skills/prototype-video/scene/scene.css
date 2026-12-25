@@ -18,13 +18,18 @@ html[data-theme=dark] { --ground: #131615; --ink: #eceeec; --soft: #9aa29e; --li
 #label { margin: 0; color: var(--soft); font-size: 21px; }
 #moment { margin: 14px 0 0; font-size: 34px; line-height: 1.15; font-weight: 650; text-wrap: balance; }
 #moment:empty { display: none; }
-#strip { margin: 22px 0 0; padding: 0; list-style: none; color: var(--soft); }
-#strip li { padding: 3px 0; } #strip li[data-on] { color: var(--ink); font-weight: 650; }
-#axis { margin: 10px 0 0; color: var(--soft); font-size: 23px; text-wrap: balance; }
-#things { margin: 30px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-#things li { padding: 14px 10px 16px; border-bottom: 1px solid var(--line); }
-#things span { display: block; color: var(--soft); font-size: 22px; }
-#things b { display: block; margin-top: 2px; font-size: 28px; font-weight: 600; text-wrap: balance; }
+/* The directions, all in sight all the time: the one on show is large and
+   dark, the ones seen are ticked, the ones to come wait in grey. Rows keep
+   one height, so nothing moves when the turn passes. */
+#strip { margin: 18px 0 0; padding: 0; list-style: none; }
+#strip li { display: flex; align-items: center; height: 62px; color: var(--soft); font-size: 27px; opacity: .7; white-space: nowrap; }
+#strip li[data-seen] { opacity: 1; } #strip li[data-seen]::after { content: "✓"; margin-left: 14px; font-size: 22px; }
+#strip li[data-on] { color: var(--ink); font-size: 42px; font-weight: 700; opacity: 1; letter-spacing: -.01em; }
+#axis { margin: 4px 0 0; color: var(--soft); font-size: 24px; text-wrap: balance; }
+#things { margin: 26px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+#things li { padding: 11px 10px 13px; border-bottom: 1px solid var(--line); }
+#things span { display: block; color: var(--soft); font-size: 20px; }
+#things b { display: block; margin-top: 1px; font-size: 25px; font-weight: 550; text-wrap: balance; }
 #things b[data-kind=gone] { color: var(--bad); }
 
 /* An end picture, when the story has one: the directions side by side in the

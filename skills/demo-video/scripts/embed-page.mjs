@@ -11,7 +11,9 @@
 // --view makes the page the video and nothing else, for a place that shows one
 // file as its whole content (an app's view, a shared link): one demo as wide
 // as the page, the chapter bar under it, and under 760 px the captions in the
-// page's own type, since a frame that narrow cannot be read. Such a page
+// page's own type, since a frame that narrow cannot be read. Names the scene
+// marks in its picture (window.HOTSPOTS) can be pressed to go to their
+// moment, and on a narrow screen are a line of words under the picture. Such a page
 // follows its reader's theme: theme=dark or theme=light in its address (as
 // ...#app-theme=dark), else the system's, is set as <html data-theme> and
 // passed to the scene. A scene packed with --themes then takes a poster for
@@ -67,12 +69,15 @@ for (const [i, spec] of specs.entries()) demos.push(await (async () => {
   const chapters = await p.evaluate(() => (typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS)
     ? CHAPTERS.filter((c) => c.start < window.DURATION).map((c) => ({ label: c.label, start: c.start, end: Math.min(c.end, window.DURATION) })) : null));
   const themes = await p.evaluate(() => (Array.isArray(window.THEMES) ? window.THEMES : []));
+  // Places in the picture that lead to a time, if the scene names any:
+  // window.HOTSPOTS = [{ label, t, x, y, w, h }] in the stage's pixels.
+  const spots = await p.evaluate(() => window.HOTSPOTS ?? []);
   const captions = await p.evaluate(() => (window.CAPTIONS ?? []).map(([a, z, h]) => { const d = document.createElement('div'); d.innerHTML = h; return [a, z, d.textContent]; }));
   await p.close();
   const posters = poster.split(',').map((file, k) => ({ theme: themes[k], src: `data:${MIME[extname(file).toLowerCase()]};base64,${readFileSync(file).toString('base64')}` }));
   const id = `demo-scene-${i + 1}`, alt = cap.join(':') || words.title || `Demo: ${basename(live, '.html')}`;
   return {
-    themes, captions, words,
+    themes, captions, words, spots,
     data: `<script type="application/json" id="${id}">${JSON.stringify(scene).replace(/</g, '\\u003c')}</script>`,
     html: `<figure class="demo" data-demo-srcdoc="${id}" data-dur="${dur}" data-words="${esc(JSON.stringify(words))}"${chapters ? ` data-chapters="${esc(JSON.stringify(chapters))}"` : ''}>
   <div class="demo-box" data-state="idle">${posters.map((x) => `<img class="demo-poster"${posters.length > 1 ? ` data-for="${esc(x.theme)}"` : ''} src="${x.src}" width="1920" height="1080" decoding="async" alt="${esc(alt)}">`).join('')}<div class="demo-hit" aria-hidden="true"></div><button type="button" class="demo-big" hidden aria-label="${esc(words.play)}, ${clock(dur)}"><span class="demo-big-i">${ICON.big}</span><span class="demo-len" aria-hidden="true">${clock(dur)}</span></button><div class="demo-corner"><button type="button" class="demo-btn demo-toggle" aria-label="${esc(words.play)}">${ICON.play}${ICON.pause}</button><button type="button" class="demo-btn demo-fs" aria-label="${esc(words.full)}">${ICON.fs}${ICON.fsExit}</button></div></div>
@@ -96,8 +101,14 @@ main { width: min(100%, calc((100vh - 70px) * 16 / 9)); margin: 0 auto; }
 .demo-chapters { padding: 0 12px 8px; }
 html:not([data-theme]) .demo-poster[data-for] ~ .demo-poster[data-for] { display: none; }
 ${THEMED.map((n) => `html[data-theme="${n}"] .demo-poster[data-for]:not([data-for="${n}"]) { display: none; }`).join('\n')}
-#said { display: none; margin: 0; }
-@media (max-width: 760px) { main { width: 100%; } #said { display: block; min-height: 4.3em; padding: 6px 14px 16px; font-size: 18px; line-height: 1.4; } }`;
+/* Names in the picture that can be pressed lie over it as clear buttons;
+   on a narrow screen the same names are a line in the page's own type. */
+.demo-spot { position: absolute; z-index: 2; padding: 0; border: 0; background: none; cursor: pointer; }
+.demo-spot:focus-visible { outline: 2px solid var(--demo-ink); outline-offset: -2px; }
+#spots, #said { display: none; margin: 0; }
+#spots button { padding: 6px 2px; margin-right: 14px; border: 0; background: none; color: var(--demo-ink-2); font: inherit; font-size: 15px; cursor: pointer; }
+#spots button[aria-current] { color: var(--demo-ink); font-size: 17px; font-weight: 700; }
+@media (max-width: 760px) { main { width: 100%; } #spots { display: block; padding: 2px 12px 0; } #said { display: block; min-height: 4.3em; padding: 8px 14px 16px; font-size: 18px; line-height: 1.4; } }`;
 const viewJs = `(() => {
   // The reader's theme: named in the address by the host, else the system's.
   const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -105,14 +116,26 @@ const viewJs = `(() => {
   set(); dark.addEventListener('change', set); addEventListener('hashchange', set);
   const CAPTIONS = ${JSON.stringify(demos[0].captions).replace(/</g, '\\u003c')}, said = document.getElementById('said');
   const say = (t) => { const c = CAPTIONS.find(([a, z]) => t >= a && t < z); const text = c ? c[2] : ''; if (said.textContent !== text) said.textContent = text; };
-  document.querySelector('.demo').addEventListener('demo:time', (e) => say(e.detail.t));
-  say(${JSON.stringify(0)});
+  const fig = document.querySelector('.demo'), SPOTS = ${JSON.stringify(demos[0].spots).replace(/</g, '\\u003c')}, line = document.getElementById('spots');
+  const go = (t) => fig.dispatchEvent(new CustomEvent('demo:goto', { detail: { t } }));
+  const names = SPOTS.map((s) => {
+    const over = document.createElement('button'), word = document.createElement('button');
+    over.type = word.type = 'button'; over.className = 'demo-spot'; over.setAttribute('aria-label', s.label); word.textContent = s.label;
+    Object.assign(over.style, { left: s.x / 19.2 + '%', top: s.y / 10.8 + '%', width: s.w / 19.2 + '%', height: s.h / 10.8 + '%' });
+    over.onclick = word.onclick = () => go(s.t);
+    fig.querySelector('.demo-box').append(over); line.append(word);
+    return word;
+  });
+  const mark = (t) => { const on = SPOTS.findLastIndex((s) => t >= s.t); names.forEach((w, i) => (i === on ? w.setAttribute('aria-current', 'true') : w.removeAttribute('aria-current'))); };
+  fig.addEventListener('demo:time', (e) => { say(e.detail.t); mark(e.detail.t); });
+  say(0); mark(0);
 })();`;
 const page = view
   ? `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <style>${css}
 ${viewCss}</style></head><body><main>
 ${demos[0].html}
+<p id="spots"></p>
 <p id="said" aria-live="off"></p>
 </main>
 ${demos[0].data}

@@ -72,6 +72,9 @@
     CHAPTERS.push({ label: L.choice, start: choice.start, end: t });
   }
   const DURATION = t;
+  // When each direction is first on, and when it has been seen for the last time.
+  const firstStart = S.directions.map((x, i) => S.chapters.find((c) => c.direction === i)?.start ?? null);
+  const lastEnd = S.directions.map((x, i) => S.chapters.findLast((c) => c.direction === i)?.end ?? Infinity);
 
   // ---------- The prototype's pictures ----------
   // Each capture is a document of its own in a frame of the prototype's size,
@@ -176,7 +179,11 @@
       who.textContent = d.title;
       $('label').textContent = d.today ? L.today : L.prototype;
       $('axis').textContent = d.axis ?? '';
-      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction || d.all ? ' data-on' : ''}>${esc(x.title)}</li>`).join('');
+    });
+    // Which directions have had their turn: the one on show, the ones seen, the ones to come.
+    const seen = S.directions.map((x, i) => at >= lastEnd[i]);
+    once('strip', `${c.direction}|${seen}`, () => {
+      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction || d.all ? ' data-on' : seen[i] ? ' data-seen' : ''}>${esc(x.title)}</li>`).join('');
     });
     // One moment needs no name of its own; the chapters are then the directions.
     once('moment', c.moment, () => { $('moment').textContent = S.moments.length > 1 ? m.name : ''; });
@@ -246,5 +253,9 @@
   // The frame that stands for the video before it plays: an end picture when
   // there is one, otherwise the first take with its caption up.
   window.POSTER = choice ? +choice.shown.toFixed(2) : +(S.chapters[0].start + 1.5).toFixed(2);
-  window.ready = Promise.all([document.fonts.ready, ...loads]).then(() => window.seek(0));
+  // The names in the side column, as places in the picture that lead to a
+  // time, for a page that lets them be pressed; and as words for a page that
+  // sets them in its own type.
+  const spots = () => [...$('strip').children].map((li, i) => { const r = li.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), k = 1920 / s.width; return { label: S.directions[i].title, t: firstStart[i], x: (r.left - s.left) * k, y: (r.top - s.top) * k, w: 560, h: r.height * k }; }).filter((h) => h.t != null);
+  window.ready = Promise.all([document.fonts.ready, ...loads]).then(() => { window.seek(0); window.HOTSPOTS = spots(); });
 })();

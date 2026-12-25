@@ -79,7 +79,9 @@ would still get the difference.
 `scripts/view.mjs` makes the video as one self-contained page: the frame
 fills the page, with play, pause, seeking by chapter and full screen where
 the host allows it, and under 760 px the captions in the page's own type.
-There is a chapter for each direction in each moment. The page follows its
+There is a chapter for each direction in each moment, and a press on a
+direction's name in the side column goes to it; on a narrow screen the names
+are a line of words under the picture. The page follows its
 reader's theme, named in its address by the host (`…#app-theme=dark`) or
 else the system's, when the round was captured in several. The MP4 is for
 where a page cannot go. The live picker is offered beside the video as its
