@@ -57,7 +57,7 @@ If the project has no shared prototype harness, choose by what exists:
 
 The picker's markup, styles, keyboard wiring, and placement come from [PICKER.md](PICKER.md), verbatim — load it now and build exactly that. Beyond the picker itself, the harness must render **one variant at a time, full size, in realistic surrounding context** — a toast needs a page behind it, a card needs siblings, a button needs a form. Side-by-side thumbnails distort spacing and scale; never judge UI at postage-stamp size. Switching is **instant** — flipping is a 100+/session action; by the frequency rule the variant swap gets no animation.
 
-The picker already gives each variant an address (`?v=2`). Give the moments worth judging one too (`?v=2&at=failed`, or the project's equivalent), applied on load without replaying the way there. A state several clicks deep is otherwise judged by few: the hand-off can link straight to it, a browser check can open it, and a video of the round (`prototype-video`, when installed) can show it and send its viewer back to it.
+The picker already gives each variant an address (`?v=2`). Give the moments worth judging one too (`?v=2&at=failed`, or the project's equivalent), applied on load without replaying the way there and as live as when reached by hand. A state several clicks deep is otherwise judged by few: the hand-off can link straight to it, a browser check can open it, and a video of the round (`prototype-video`, when installed) can show it and send its viewer back to it.
 
 ### Phase 5 — Verify and hand off
 

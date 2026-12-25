@@ -184,6 +184,8 @@ function setActive(i, moment = 'start') {
   if (i < 0 || i >= variants.length) return;
   current = i; clearTimeout(timer);
   state = (MOMENTS[moment] ?? MOMENTS.start)(i);
+  // A moment opened by address is as live as one reached by hand.
+  if (state.toast) timer = setTimeout(() => { state.toast = false; draw(); }, 6000);
   items.forEach((el, j) => { el.toggleAttribute('data-active', j === i); if (j === i) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
   moveHighlight();
   const url = new URL(location); url.searchParams.set('v', i + 1);

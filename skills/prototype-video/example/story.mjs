@@ -4,7 +4,7 @@
 // scene from it. Times are not written here: each beat lasts as long as its
 // caption takes to read.
 export default {
-  // The decision, as the viewer would put it. It heads the side panel.
+  // The decision, as the viewer would put it. It heads the page the video is on.
   title: 'What should deleting a note do?',
   lang: 'en',
   // The round's own page, as a path beside this file or an address.
@@ -13,8 +13,17 @@ export default {
   // part of the frame, so a narrow size is what makes its words readable.
   viewport: { width: 700, height: 440 },
 
+  // The scene's own words ("Prototype · not in the product", "What it costs",
+  // …) are English; a story in another language gives its own in
+  // `labels: { … }`, with the keys at the top of scene/scene.js.
+
   // In picker order, with the picker's names. `open` is the direction's
-  // address; wins, costs and try are the last picture's three lines.
+  // address; wins, costs and try are the last picture's three lines. A
+  // direction with `today: true` is how it works now: it gets no number and no
+  // card in the choice, so list it first and keep it out of the picker's
+  // numbered variants, or the numbers on screen stop being the keys to press.
+  // `hue: '#0f766e'` fixes a direction's colour, for one that keeps it from an
+  // earlier round.
   directions: [
     { id: 'ask', name: 'Ask first', axis: 'A question before anything is deleted', open: '?v=1',
       wins: 'Deleting is rare and a note is hard to write again', costs: 'One more press on every delete, read or not',
@@ -31,6 +40,13 @@ export default {
   // [what, what became of it as a word, kind], where kind colours the word
   // (ok, stop, gone, moved, wait, ask, none). A beat without a caption keeps
   // the one before it; a beat without things keeps those.
+  //
+  // What a beat can do: click: 'selector', type: ['selector', 'text'],
+  // hover: 'selector', press: 'Escape', or wait: 3000 for something that comes
+  // by itself. The last two show no pointer. look: 'selector' brings that part
+  // of the page closer after the action. A direction's part of a moment may
+  // carry open: (its own address), prepare: [beats done unseen before the
+  // first picture] and settle: (ms to wait after each action, 250 unless said).
   moments: [
     { id: 'delete', name: 'You delete a note',
       ask: { beats: [

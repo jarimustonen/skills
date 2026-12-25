@@ -94,6 +94,9 @@ async function host(reducedMotion) {
   check(!paused.playing && still.t === paused.t, 'pause holds the frame', `t ${paused.t} → ${still.t}`);
   const resumed = await p.evaluate(() => ask('play'));
   check(resumed.playing && Math.abs(resumed.t - paused.t) < 0.25, 'play continues from the paused frame', `t ${resumed.t}`);
+  // Every part of the video is drawn once, so that a file first asked for in
+  // the middle of it is asked for here.
+  for (let t = 0; t < paused.duration; t += 0.5) await p.evaluate((at) => ask('seek', { t: at }), t);
   await p.evaluate(() => send('host'));
   const hosted = await p.evaluate(() => ask('play'));
   check(!hosted.playing, "{scene: 'host'} takes the clock; play does nothing after it");

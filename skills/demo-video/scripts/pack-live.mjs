@@ -13,7 +13,8 @@
 // The scene keeps its contract (window.seek, DURATION, ready) and plays in a
 // loop by itself until a host takes it over. The host protocol is written out
 // in the script it appends below and in ../references/embed.md; check-live.mjs
-// tests it. Reduced motion holds the poster frame.
+// tests it. Reduced motion holds the poster frame. A scene that sets
+// window.LOOP = false plays once and holds its last frame; play then starts over.
 //
 // --themes names the themes the scene draws in, for a product whose CSS
 // switches on <html data-theme="…">. The first is the scene's own default; a
@@ -110,12 +111,15 @@ addEventListener('resize', fitStage); fitStage();
   let follower = null;
   const tick = (now) => {
     if (!playing || hosted) { playing = false; return; }
-    t = Math.max(0, (now - from) / 1000) % DURATION;
+    t = Math.max(0, (now - from) / 1000);
+    // A scene that sets window.LOOP = false ends on its last frame and waits there.
+    if (window.LOOP === false && t >= DURATION) { t = DURATION - 0.001; draw(t); playing = false; if (follower) tell(follower); return; }
+    t %= DURATION;
     draw(t);
     if (follower) tell(follower);
     frame = requestAnimationFrame(tick);
   };
-  const play = () => { if (playing || hosted) return; playing = true; from = performance.now() - t * 1000; frame = requestAnimationFrame(tick); };
+  const play = () => { if (playing || hosted) return; if (window.LOOP === false && t >= DURATION - 0.01) t = 0; playing = true; from = performance.now() - t * 1000; frame = requestAnimationFrame(tick); };
   const pause = () => { playing = false; cancelAnimationFrame(frame); };
   const tell = (to) => to && to.postMessage({scene: 'state', playing: playing && !hosted, t: Math.round((hosted ? shown : t) * 1000) / 1000, duration: DURATION, ...(CHAPTERS ? { chapters: CHAPTERS } : {}), ...(THEMES.length ? { theme, themes: THEMES } : {}) }, '*');
   const act = (m, data) => {

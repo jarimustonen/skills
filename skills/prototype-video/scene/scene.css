@@ -14,7 +14,7 @@
 
 /* The side panel: where the viewer is, and what became of each thing. */
 #panel { position: absolute; left: 1310px; top: 36px; width: 574px; }
-#badge { display: inline-block; padding: 5px 14px; border: 2px dashed #2563eb; border-radius: 999px; color: #1d4ed8; font-size: 19px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+#badge, #choice .badge { display: inline-block; padding: 5px 14px; border: 2px dashed #2563eb; border-radius: 999px; color: #1d4ed8; font-size: 19px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 #badge[data-today] { border: 2px solid #334155; background: #334155; color: #fff; }
 #count { margin: 18px 0 0; color: #5b6677; font: 500 22px ui-monospace, monospace; }
 #moment { margin: 2px 0 16px; font-size: 40px; line-height: 1.12; font-weight: 680; letter-spacing: -.01em; text-wrap: balance; }
@@ -42,7 +42,7 @@
 
 /* The last picture: the directions side by side, said in the same form. */
 #choice { position: absolute; left: 60px; top: 56px; width: 1800px; opacity: 0; }
-#choice .lead { margin: 0 0 26px; max-width: 1500px; font-size: 40px; line-height: 1.15; font-weight: 680; text-wrap: balance; }
+#choice .lead { margin: 14px 0 26px; max-width: 1500px; font-size: 40px; line-height: 1.15; font-weight: 680; text-wrap: balance; }
 #choice .cards { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 22px; }
 #choice .card { padding: 22px 26px 26px; border: 3px solid #d5dbe3; border-top: 12px solid var(--hue); border-radius: 16px; background: #fff; }
 #choice .card h3 { margin: 0; font-size: 36px; line-height: 1.15; } #choice .card h3 b { color: var(--hue); }

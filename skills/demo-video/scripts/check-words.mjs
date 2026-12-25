@@ -6,7 +6,9 @@
 //
 //   node check-words.mjs [--words Alice,Bob,…] <scene.html>...
 //
-// --words adds the story's own names (the example company's people). Exits 1
+// --words adds the story's own names (the example company's people), and the
+// pronouns of a language other than English. It reads text and field values,
+// also in frames the scene shows; words inside images are not read. Exits 1
 // when a listed word shows, with the first time it shows.
 import { launch, openScene } from './_browser.mjs';
 import { parseArgs } from 'node:util';
@@ -19,11 +21,17 @@ let bad = 0;
 for (const f of positionals) {
   const p = await openScene(b, f);
   const hits = await p.evaluate(({ words, step }) => {
-    const re = new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
+    // Letters of any alphabet bound a word, so a name is not found inside another.
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+    // What a viewer can read: the stage's text, what is typed into its fields,
+    // and the same inside any frame on show that can be reached.
+    const read = (doc) => [doc.body.innerText, ...[...doc.querySelectorAll('input, textarea')].map((e) => e.value)];
     const first = {};
     for (let t = 0; t < window.DURATION; t += step) {
       window.seek(t);
-      const txt = document.getElementById('stage').innerText;
+      const stage = document.getElementById('stage');
+      const frames = [...stage.querySelectorAll('iframe')].filter((f) => getComputedStyle(f).visibility === 'visible' && f.contentDocument);
+      const txt = [stage.innerText, ...[...stage.querySelectorAll('input, textarea')].map((e) => e.value), ...frames.flatMap((f) => read(f.contentDocument))].join('\n');
       for (const m of txt.matchAll(re)) first[m[0]] ??= +t.toFixed(2);
     }
     return first;

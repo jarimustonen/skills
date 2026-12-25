@@ -95,7 +95,10 @@ window.Kit = (() => {
 
   // ---------- The product's own CSS animations ----------
   // They would run by the wall clock; held at t they belong to the frame.
-  // (Transitions are switched off in scene-kit.css for the same reason.)
+  // (Transitions are switched off in scene-kit.css for the same reason.) This
+  // suits what loops, a spinner or a pulse. An animation that plays once when
+  // something appears would be measured from the video's start, not from the
+  // appearance, so draw an entrance from t yourself, as arrive() does.
   function holdAnimations(t, root = document) {
     for (const a of root.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
   }

@@ -15,10 +15,16 @@ able to choose, or knowing which direction to try with their own hands and
 what to look for there.
 
 The round is made as `prototype` says and the video as `demo-video` says;
-read both. This skill has only what a video that presents alternatives needs
-on top of them. It assumes the two are installed beside it, since its scripts
-use `demo-video`'s renderer and kit (`--video-skill <dir>` when they are
-elsewhere).
+read both. This skill has what a video that presents alternatives needs on
+top of them, and it departs from `demo-video` where a comparison differs from
+a demo: what is shown is true of the prototype as it runs, not of a shipped
+product; captions say what happens ("You press Delete") where a demo offers a
+possibility; it runs to minutes; and it ends on a picture that is a chapter,
+holds, and does not loop. Its scripts use `demo-video`'s renderer and kit and
+find them beside this skill, or at `--video-skill <dir>`.
+
+The video comes after the round is verified and before `prototype`'s
+hand-off, and goes out with it.
 
 ## When a video earns its place
 
@@ -31,6 +37,8 @@ choosing will come to it later. Leave it out, and say why in the hand-off,
 when the directions differ in look or motion alone (the picker shows that in
 seconds and a video would only describe it), when one still of each tells the
 difference, or when the chooser is at the keyboard now and will riff at once.
+A brief that asks for the video outright gets one; if it looks like one of
+these cases, say so in the hand-off beside it.
 
 ## What the viewer needs
 
@@ -56,15 +64,19 @@ does not say what became of the things that matter (the message, the job,
 the money), and that is usually where directions differ. Beside the
 prototype, the scene lists those things, the same ones in every direction,
 each with its state as a short word: "asked once", "deleted, can come back",
-"runs on the fallback". The word that differs from the take before is marked
-for a moment. Captions then only say what is happening, in the second person,
-and never grade it.
+"runs on the fallback". A word that an action changes is marked for a moment,
+and because the rows stay in place from one direction to the next, the words
+that differ are read off the same lines. Captions then only say what is
+happening, in the second person, and never grade it.
 
 **Honest about what it is.** The frame says throughout that this is a
 prototype and not the product. A caption or state word claims only what the
 prototype does on screen or what the round's notes decided; what would be
 true only once built (speed, what the server does) is said as an assumption
-in the choice, or left out.
+in the choice, or left out. The example content is the round's own, so names
+of people that should not be in a video are changed in the prototype before
+capturing, where `prototype`'s wish for plausible content and `demo-video`'s
+for no named people meet.
 
 **The choice as the last picture.** The video ends on the directions side by
 side, each saying the same three things in the same order: when it is the
@@ -75,15 +87,17 @@ after them, marked as the maker's and with its reason; `prototype` keeps the
 favourite out of its table for the same reason it is kept out of the chapters
 here. If what would decide it is a fact nobody has yet, say that instead.
 
-**Length.** Count about ten seconds for each direction in each situation,
-because a caption is read while its picture is watched. Three directions in
+**Length.** Count about five seconds for each step a direction takes in a
+situation, because a caption is read while its picture is watched. Three directions in
 three situations come to about two minutes with the choice, and that is the
 most a single viewing carries. When it is longer, cut a situation; shortening
 the reading time gives a video that has to be watched twice.
 
 **Small screens.** The prototype is opened at a size you choose and enlarged
-to fill its part of the frame, so the narrowest size at which the difference
-still shows is what makes its own words readable. What decides the matter is
+to fill its part of the frame, which is about 1230 × 764. The smallest width
+and height at which the difference still shows are what make its own words
+readable; a tall phone-shaped size is held back by its height, and then a
+beat's `look` brings the part that matters closer. What decides the matter is
 in the caption and the state words, never only in the prototype's small text.
 
 ## From a round to a video
@@ -93,32 +107,37 @@ round's page in a browser at each address, does what a person would do, and
 at each step takes the page as it stands: its DOM, form values, scroll
 positions and every style rule in force. The scene lays those captures out
 again in frames of the prototype's own size. Nothing is redrawn, so the
-video cannot drift from the prototype, and a changed prototype is captured
-again with one command.
+pictures follow the prototype, and a changed prototype is captured again with
+one command.
 
 A capture is a still document. It carries no script, so what happens between
 two states (a transition, a streaming answer) is a cut with the pointer and a
 ring to show the cause, and hover and focus styles are lost. That fits the
 division above: what moves is tried by hand, and the last picture says so.
+Content in shadow roots, nested frames and stylesheets from another origin is
+not carried either; `capture.mjs` says when it met any, and then the stills
+are compared with the prototype before anything else.
 
 The story is one file. `example/story.mjs` is a complete one for the small
 round in `example/prototype.html`, and its comments are the format: the
-directions, the situations, for each the beats (what a person does, the
-caption, the state words), and the choice. No times are written; a beat lasts
-as long as its caption takes to read.
+directions, the situations, for each the beats (what a person does or waits
+for, the caption, the state words), and the choice. No times are written; a
+beat lasts as long as its caption takes to read.
 
 ```sh
 P=<this skill's directory>   V=<demo-video's directory>/scripts
 node $P/scripts/capture.mjs story.mjs scene/          # the scene: scene/scene.html
 node $V/render.mjs sheet scene/scene.html --every 4   # look at it
-node $V/check-captions.mjs scene/scene.html           # and demo-video's other checks
+node $V/check-captions.mjs scene/scene.html
+node $V/check-words.mjs --words <names that must not show> scene/scene.html
 node $V/render.mjs video scene/scene.html out/round.mp4
-node $P/scripts/page.mjs scene/ <prototype.html> out/page/
+node $P/scripts/page.mjs scene/ <prototype.html or its address> out/page/
 ```
 
-`scene/` is one video's scene and can be edited by hand; capturing again
-overwrites `scene.html`, `scene.css` and `scene.js`, so a change worth
-keeping goes into the story or a file of your own beside them. Look at the
+`scene/` is one video's scene. `scene.html`, `scene.css` and `scene.js` are
+written once and are then yours to edit; `shots.js` is written on every
+capture, so words are changed in the story. The camera check has nothing to
+read here, since the scene has no camera. Look at the
 sheet and at full stills of each situation before sending anything: you are
 checking that the state words are true of the picture beside them, that the
 same thing has the same name in every direction, and that a viewer who reads
@@ -129,18 +148,21 @@ only the side panel and the captions would still get the difference.
 Capturing needs each direction to have an address, which the picker gives
 (`?v=2`), and it reaches a state by clicking as a person would. A situation
 several steps deep is better opened directly, which is why `prototype` asks
-for the moments worth judging to have addresses too. The same addresses are
-what the page uses to open the live picker where the video is, and what a
-hand-off note can link to.
+for the moments worth judging to have addresses too. A moment opened that way
+has to be as live as one reached by hand, with its timers running, because the
+page sends the viewer there to try it.
 
 ## One page
 
 `scripts/page.mjs` puts the video and the live picker on one page: the video
 on top with its chapter bar, one chapter for each direction in each
-situation, and under it the prototype itself. A button between them opens
-the prototype at the direction and situation the video is showing and pauses
-the video. That page is what the chooser gets. The MP4 is for where a page
-cannot go, such as a message, and then the picker's address goes with it.
+situation, and under it the prototype itself. A button for each direction
+opens the prototype in the situation the video is showing and pauses the
+video. It takes the round as one self-contained HTML file, which it copies
+beside the page so that the two are delivered as one directory, or as an
+address the chooser can reach, for a round that lives on a dev server. That
+page is what the chooser gets. The MP4 is for where a page cannot go, such as
+a message, and then the picker's address goes with it.
 
 ## The next round
 
@@ -148,9 +170,9 @@ The story and the scene directory live with the round's sources, and renders
 stay out of version control as `demo-video` says. A following round changes
 the directions and keeps most of the rest: the situations and the things
 whose states are named are the round's real questions and usually survive, so
-the next story starts from this one, and the direction the chooser leaned
-towards keeps its name and its place in the order, and with that its
-number and colour, so that the two videos can be compared.
-When a direction is chosen, the story's state words for it are a short
-statement of the behaviour that was agreed, and belong in the hand-off to
-whoever builds it.
+the next story starts from this one, and a direction that carries over keeps
+its name and colour (`hue` in the story) so that the two videos can be
+compared. When a direction is chosen, the story's state words for it are a
+short statement of the behaviour that was agreed. They go into the hand-off to
+whoever builds it before `prototype` deletes the prototype surface, and the
+story, scene and delivered page go with that surface.

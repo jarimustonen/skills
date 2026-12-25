@@ -25,7 +25,10 @@ A demo is a claim about the product, and viewers take every screen state and
 caption as one. So the scene uses the product's own markup and CSS, linked or
 vendored, and shows only features that exist. Each caption and screen state
 is traced to the code that makes it true, and the storyboard names that code,
-so whoever changes the caption later knows what it rested on.
+so whoever changes the caption later knows what it rested on. The storyboard
+is `storyboard.md` beside the scene, committed with it: the video's audience
+and rules, each caption with its time, what the viewer sees, and what each
+claim rests on.
 
 A claim that is not quite true is narrowed until it is. "Your paste is typed
 as keystrokes and never passes through the server's clipboard" can be read
@@ -51,7 +54,9 @@ theme when it has none.
 **Captions** speak to the viewer in the second person, as possibilities: "You
 can take control and sign in." A named person, a he or she, an avatar or a
 named colleague in the frame turns the viewer into a spectator of someone
-else's day, so the example content's names are neutralised where they show.
+else's day, so the example content's names are neutralised where they show:
+the product is run with neutral example data, so that what it prints stays its
+own, and an account shown by the UI is a role ("Your account").
 
 The viewer reads a caption while also watching what it describes, so a
 caption needs longer than reading alone would; `check-captions.mjs` holds the
@@ -77,7 +82,8 @@ appears about a second after it. The output is the product's, word for word
 from a real run; where it is shortened, the cut is marked in the frame and
 named in the storyboard. A tool's own chatter in another language than the
 audience reads is left out, because it competes with the caption and the
-product's lines. A side panel may support the terminal, for instance showing
+product's lines; the storyboard says so, and the frame marks only cuts in the
+product's own lines. A side panel may support the terminal, for instance showing
 what a command changed, but it changes at the same moment as the terminal
 line it belongs to, without highlights or holds of its own, so that it never
 asks to be watched separately.
@@ -97,8 +103,9 @@ away under a held shot nudges the picture.
 
 Beyond that, a shot's edges fall on the window's edge or on a gap, not
 through a word, which in a window with side columns usually means the
-window's whole width. The frame stays inside the product window, so no empty
-stage shows, and clear of the caption band. When a wider view is coming, the
+window's whole width. Apart from a shot of the whole window to open or close
+on, the frame stays inside the product window, so no empty stage shows, and
+clear of the caption band. No check sees an edge through a word; stills do. When a wider view is coming, the
 camera pulls back before the new content arrives. Content that grows
 downward, a terminal or a chat, is framed from its lower edge, or the newest
 line ends up under the caption.
@@ -122,8 +129,8 @@ short to pick. An end card is not a chapter. They are the scene's
 
 `lib/scene-kit.js` and `lib/scene-kit.css` carry the above as code: views
 that stay inside the window and clear of the caption, the camera, the
-pointer, the caption band, the product's own CSS animations held to `t`, and
-items arriving in a feed. Their comments say how each is used.
+pointer, the caption band, the product's looping CSS animations held to `t`,
+and items arriving in a feed. Their comments say how each is used.
 `templates/scene.html` is a starter on the kit. To start a video, copy it and
 `lib/scene-kit.*` into the video's directory in the project the video is for,
 and replace the stand-in window with the product's markup. A scene needs
@@ -151,15 +158,15 @@ frame is usually a shot measured too soon.
 
 The reviewer usually watches files, later, on another machine, and answers
 with timecodes ("01 @ 0:13.5: …"). So a round is delivered as files in one
-directory: the MP4 (`render.mjs video`), the player (`render.mjs player`,
-which shows the timecode to quote), and, once the video is headed for a page,
-the `embed-page.mjs` page described below, which shows the video as the page
-will, chapter bar included. The render is for the reviewer and shows you
-nothing, so your own checking stays stills and the checks.
+directory, named for the video and written there with explicit output paths:
+the MP4 (`render.mjs video`), the player (`render.mjs player`, which shows the
+timecode to quote and, being the page's copy, has no end card), and, once the
+video is headed for a page, the `embed-page.mjs` page described below, which
+shows the video as the page will, chapter bar included. How the directory
+reaches the reviewer is the project's to say; ask once if it does not.
 
 Each round costs the reviewer a full viewing, and their attention is the
-scarce thing in this work. A round that goes out with a fault the checks
-would have caught spends a viewing on it. For the same reason, where any
+scarce thing in this work, so the checks run before every round. Where any
 reasonable choice would do, make it and say what you chose. A question is
 worth asking when its answer would change the video and you cannot tell which
 way the reviewer would go.
@@ -182,7 +189,8 @@ who never plays loads nothing. The chapter bar sits under the video from the
 first view.
 
 ```sh
-node $S/render.mjs stills <scene.html> <t> --out out                     # out/still-<t>.png
+node $S/render.mjs video <scene.html> out/<name>.mp4
+node $S/render.mjs stills <scene.html> <t> --out out                     # out/still-<t>.png, t as 012.50
 node $S/pack-live.mjs <scene.html> out/<name>-live.html --poster <t> [--themes light,dark]
 node $S/check-live.mjs out/<name>-live.html --poster <t> [--themes light,dark]
 $S/web-encode.sh out/<name>.mp4 out/still-<t>.png out <name>           # web MP4 + poster jpg/webp
@@ -198,8 +206,8 @@ frame that explains the video by itself, caption included.
 Its header says what it inlines; anything else stays a reference, and the
 file then works from disk beside its sources and fails on the page.
 `check-live.mjs` is how you find out: it runs the file the way a strict host
-does and fails on anything that host would refuse, and it tests the chapters
-and the seeking the bar relies on. Images are inlined in full, so they decide
+does, draws every part of it once, and fails on anything that host refused;
+it also tests the chapters and the seeking the bar relies on. Images are inlined in full, so they decide
 the file's size, which the packer prints.
 
 The web MP4 is for places that cannot run a scene, such as mail or chat.
@@ -208,7 +216,8 @@ bar, for review or for a host that refuses framed addresses. A site that
 draws the frame itself has its own copy of `templates/embed/` and gets the
 chapters and length from `chapters.mjs` into its build, run again whenever
 the scene's times change, since a stale list puts the segments in the wrong
-places. A product with a dark theme gets one live file for both themes with
+places. Its markup is what `embed-page.mjs` writes; the live file framed bare
+would play by itself. A product with a dark theme gets one live file for both themes with
 `--themes`, and a poster per theme.
 
 The messages between page and scene, how the frame behaves and why, themes,
@@ -216,8 +225,8 @@ and hosts with a strict CSP are in `references/embed.md`.
 
 ## What the scripts need
 
-Node 18 or later, Playwright with a Chromium-family browser, and for the MP4
-and the web copies `ffmpeg` on PATH. `scripts/_browser.mjs` says how
+Node 18 or later, Playwright with a Chromium-family browser, and for the MP4,
+the sheet and the web copies `ffmpeg` on PATH. `scripts/_browser.mjs` says how
 Playwright and the browser are found and which environment variables point
 at them. If Playwright is not installed where you work, install it in a
 scratch directory and point `PLAYWRIGHT` at it; installing into the skill's

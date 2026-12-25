@@ -90,5 +90,5 @@ for (const f of files) {
   await p.close();
 }
 await b.close();
-console.log(faults ? `\n${faults} camera fault(s)` : '\nno camera faults');
+console.log(faults ? `\n${faults} camera fault(s)` : '\nno camera faults in what could be checked');
 process.exit(faults ? 1 : 0);

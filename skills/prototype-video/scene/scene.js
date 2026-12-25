@@ -16,7 +16,7 @@
   // The number is its place in the picker, so it is also the key to press.
   const HUES = ['#2563eb', '#b45309', '#7c3aed', '#0f766e', '#be185d'];
   let n = 0;
-  S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.hue = d.today ? '#334155' : HUES[(n - 1) % HUES.length]; });
+  S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.hue = d.today ? '#334155' : d.hue || HUES[(n - 1) % HUES.length]; });
 
   // ---------- Time ----------
   // A caption is read while its picture is watched, so it stays 1.5 s plus a
@@ -37,10 +37,9 @@
       const before = i ? LEAD : ENTER, last = beats.at(-1);
       b.chapter = c; b.start = t; b.swap = t + (i ? LEAD : 0);
       b.things ??= i ? c.beats[i - 1].things : [];
-      // A word that differs from the picture before it is marked for a moment,
-      // within a moment also from one direction to the next: that is where
-      // the directions part.
-      const was = new Map((last && last.chapter.moment === c.moment ? last.things : []).map(([name, word]) => [name, word]));
+      // A word that an action changed is marked for a moment. A take's first
+      // picture marks nothing: it is the shared start, not a change.
+      const was = new Map((i ? last.things : []).map(([name, word]) => [name, word]));
       b.changed = b.things.map(([name, word]) => was.has(name) && was.get(name) !== word);
       if (b.caption) { if (caption) caption[1] = t; caption = [t, t, b.caption]; CAPTIONS.push(caption); }
       t += b.caption ? Math.max(need(b.caption) + 0.7, before + AFTER) : before + AFTER;
@@ -51,7 +50,7 @@
     t = +t.toFixed(2);
     c.end = t; caption[1] = t;
     CHAPTERS.push({ label: S.moments.length > 1 ? `${m.name}: ${d.name}` : d.name, start: c.start, end: t });
-    TRY.push({ start: c.start, end: t, address: c.address, direction: d.name });
+    TRY.push({ start: c.start, end: t, address: c.address, direction: c.direction, moment: c.moment });
   });
   // The choice: every card says the same things in the same order, a row at a
   // time across all cards, so the eye compares along the row.
@@ -62,7 +61,8 @@
     // Read to decide, and the viewer can pause on it: quicker than a caption's pace.
     t += Math.min(24, Math.max(0.7 + choice.rows * STEP + 4, 1.5 + words.length / 22));
     t = +t.toFixed(2);
-    choice.shown = choice.start + 0.7 + (choice.rows - 1) * STEP + 0.6;
+    // The poster is the cards complete, before the maker's view joins them.
+    choice.shown = choice.start + 0.7 + 3 * STEP + 0.6;
     CHAPTERS.push({ label: L.choice, start: choice.start, end: t });
   }
   const DURATION = t;
@@ -148,7 +148,7 @@
   if (choice) {
     const view = S.choice.recommend || S.choice.because;
     const pick = S.directions.find((d) => d.id === S.choice.recommend);
-    $('choice').innerHTML = `<p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div class="card" style="--hue: ${d.hue}">
+    $('choice').innerHTML = `<span class="badge">${esc(L.prototype)}</span><p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div class="card" style="--hue: ${d.hue}">
       <h3 data-row="0"><b>${d.number}</b> · ${esc(d.name)}</h3><p class="axis" data-row="0">${esc(d.axis)}</p>
       <dl><div data-row="1"><dt>${esc(L.wins)}</dt><dd>${esc(d.wins)}</dd></div><div data-row="2"><dt>${esc(L.costs)}</dt><dd>${esc(d.costs)}</dd></div><div data-row="3"><dt>${esc(L.tryIt)}</dt><dd>${esc(d.try)}</dd></div></dl></div>`).join('')}</div>
       ${view ? `<p class="view" data-row="4"><b>${esc(L.view)}</b>${pick ? `${pick.number} · ${esc(pick.name)} (${esc(L.recommended)}). ` : ''}${esc(S.choice.because)}</p>` : ''}`;
@@ -178,7 +178,7 @@
     press.style.opacity = act ? '1' : '0';
     if (stops.length) Kit.pointer(at, stops, inChoice ? [0, 0] : pointing);
     if (choice) {
-      const fade = Math.min(span(at, choice.start + 0.3, choice.start + 0.8), 1 - span(at, DURATION - 0.4, DURATION - 0.05));
+      const fade = span(at, choice.start + 0.3, choice.start + 0.8);
       $('choice').style.opacity = String(inChoice ? fade : 0);
       $('choice').style.visibility = inChoice ? '' : 'hidden';
       for (const r of rows) { const from = choice.start + 0.7 + r.dataset.row * STEP, p = ease.out(span(at, from, from + 0.5)); r.style.opacity = String(p); r.style.transform = `translateY(${(1 - p) * 14}px)`; }
@@ -192,7 +192,9 @@
   window.CAPTIONS = CAPTIONS;
   // For the page that puts the video beside the live picker: which address
   // each stretch of the video shows, and the frame that works as its poster.
-  window.TRY = TRY;
+  window.TRY = { names: S.directions.map((d) => (d.number ? `${d.number} · ${d.name}` : d.name)), spans: TRY };
+  // The choice is where the video ends, so a page holds it instead of starting over.
+  window.LOOP = false;
   window.POSTER = choice ? +choice.shown.toFixed(2) : +(S.chapters[0].start + 1).toFixed(2);
   window.ready = Promise.all([document.fonts.ready, ...loads]).then(() => window.seek(0));
 })();
