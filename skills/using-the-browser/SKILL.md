@@ -7,7 +7,9 @@ description: Help the user operate websites through a browser, with or without s
 
 Use a browser when the task needs the website's interface, whether that's a
 public interactive page or an account page. If a direct fetch or a suitable API
-can do the job, use that instead. When the task needs the user's login or
+can do the job, use that instead. If a public page refuses that fetch (a 403 or
+a bot check), open it in the browser before asking the user to look it up. A
+captcha that still appears there is the user's to solve. When the task needs the user's login or
 participation, use the browser session they can see and take over.
 
 Follow the available browser tool's documentation for navigation, uploads,
