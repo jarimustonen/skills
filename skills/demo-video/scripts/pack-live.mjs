@@ -27,7 +27,7 @@
 // title itself, so a scene that ends on an end card for a video shared without
 // a page leaves the card out (and shortens DURATION) when LIVE_PAGE is set.
 // One scene source then serves both.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -161,7 +161,8 @@ if (end < 0) throw new Error('pack-live: the scene has no </body>');
 return `${html.slice(0, end)}${play}\n${html.slice(end)}`;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Run as a command, also through the symlinks an installed skill may be made of.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const [scene, out] = args;
   const posterAt = args.includes('--poster') ? Number(args[args.indexOf('--poster') + 1]) : 0;
