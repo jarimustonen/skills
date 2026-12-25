@@ -52,6 +52,9 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
     const f = (d.frame = document.createElement('iframe'));
     f.className = 'demo-frame'; if (fig.dataset.demoSrcdoc) f.srcdoc = JSON.parse(document.getElementById(fig.dataset.demoSrcdoc).textContent); else f.src = fig.dataset.demo; f.title = box.querySelector('.demo-poster').alt; f.setAttribute('sandbox', 'allow-scripts'); f.tabIndex = -1;
     f.addEventListener('load', () => {
+      // A page with a theme says so on <html data-theme>; the scene is told
+      // before it plays, and again whenever the page changes it.
+      if (document.documentElement.dataset.theme) send('theme', { theme: document.documentElement.dataset.theme });
       if (d.bar) send('follow');
       if (at != null) send('seek', { t: at });
       send(d.want ? 'play' : 'pause');
@@ -203,6 +206,7 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
   return d;
 });
 if (demos.length) {
+  new MutationObserver(() => { for (const d of demos) d.frame?.contentWindow?.postMessage({ scene: 'theme', theme: document.documentElement.dataset.theme }, '*'); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   addEventListener('message', (e) => {
     const d = demos.find((x) => x.frame && e.source === x.frame.contentWindow);
     if (d && e.data && e.data.scene === 'state') d.answer(e.data);

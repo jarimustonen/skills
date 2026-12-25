@@ -6,7 +6,16 @@
 // disk and works where the CSP refuses framed addresses, such as an app's
 // embedded view or a review page shared as one file.
 //
-//   node embed-page.mjs <out.html> <live.html>:<poster.webp|jpg>[:<caption>] ...
+//   node embed-page.mjs [--view] <out.html> <live.html>:<poster.webp|jpg>[:<caption>] ...
+//
+// --view makes the page the video and nothing else, for a place that shows one
+// file as its whole content (an app's view, a shared link): one demo as wide
+// as the page, the chapter bar under it, and under 760 px the captions in the
+// page's own type, since a frame that narrow cannot be read. Such a page
+// follows its reader's theme: theme=dark or theme=light in its address (as
+// ...#app-theme=dark), else the system's, is set as <html data-theme> and
+// passed to the scene. A scene packed with --themes then takes a poster for
+// each, in the same order, separated by commas.
 //
 // Each live.html is a pack-live.mjs file; its length is read from the scene
 // itself in Chrome (window.DURATION), since a scene often derives it. The play triangle is centred on its centroid,
@@ -17,8 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { launch, openScene } from './_browser.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [out, ...specs] = process.argv.slice(2);
-if (!out || !specs.length) { console.error('usage: node embed-page.mjs <out.html> <live.html>:<poster>[:<caption>] ...'); process.exit(2); }
+const view = process.argv.includes('--view');
+const [out, ...specs] = process.argv.slice(2).filter((a) => a !== '--view');
+if (!out || !specs.length) { console.error('usage: node embed-page.mjs [--view] <out.html> <live.html>:<poster>[,<poster for the next theme>][:<caption>] ...'); process.exit(2); }
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // The play triangle: equilateral with rounded corners (a stroke in the fill's
@@ -56,13 +66,16 @@ for (const [i, spec] of specs.entries()) demos.push(await (async () => {
   // contents before anyone presses play.
   const chapters = await p.evaluate(() => (typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS)
     ? CHAPTERS.filter((c) => c.start < window.DURATION).map((c) => ({ label: c.label, start: c.start, end: Math.min(c.end, window.DURATION) })) : null));
+  const themes = await p.evaluate(() => (Array.isArray(window.THEMES) ? window.THEMES : []));
+  const captions = await p.evaluate(() => (window.CAPTIONS ?? []).map(([a, z, h]) => { const d = document.createElement('div'); d.innerHTML = h; return [a, z, d.textContent]; }));
   await p.close();
-  const src = `data:${MIME[extname(poster).toLowerCase()]};base64,${readFileSync(poster).toString('base64')}`;
+  const posters = poster.split(',').map((file, k) => ({ theme: themes[k], src: `data:${MIME[extname(file).toLowerCase()]};base64,${readFileSync(file).toString('base64')}` }));
   const id = `demo-scene-${i + 1}`, alt = cap.join(':') || words.title || `Demo: ${basename(live, '.html')}`;
   return {
+    themes, captions, words,
     data: `<script type="application/json" id="${id}">${JSON.stringify(scene).replace(/</g, '\\u003c')}</script>`,
     html: `<figure class="demo" data-demo-srcdoc="${id}" data-dur="${dur}" data-words="${esc(JSON.stringify(words))}"${chapters ? ` data-chapters="${esc(JSON.stringify(chapters))}"` : ''}>
-  <div class="demo-box" data-state="idle"><img class="demo-poster" src="${src}" width="1920" height="1080" decoding="async" alt="${esc(alt)}"><div class="demo-hit" aria-hidden="true"></div><button type="button" class="demo-big" hidden aria-label="${esc(words.play)}, ${clock(dur)}"><span class="demo-big-i">${ICON.big}</span><span class="demo-len" aria-hidden="true">${clock(dur)}</span></button><div class="demo-corner"><button type="button" class="demo-btn demo-toggle" aria-label="${esc(words.play)}">${ICON.play}${ICON.pause}</button><button type="button" class="demo-btn demo-fs" aria-label="${esc(words.full)}">${ICON.fs}${ICON.fsExit}</button></div></div>
+  <div class="demo-box" data-state="idle">${posters.map((x) => `<img class="demo-poster"${posters.length > 1 ? ` data-for="${esc(x.theme)}"` : ''} src="${x.src}" width="1920" height="1080" decoding="async" alt="${esc(alt)}">`).join('')}<div class="demo-hit" aria-hidden="true"></div><button type="button" class="demo-big" hidden aria-label="${esc(words.play)}, ${clock(dur)}"><span class="demo-big-i">${ICON.big}</span><span class="demo-len" aria-hidden="true">${clock(dur)}</span></button><div class="demo-corner"><button type="button" class="demo-btn demo-toggle" aria-label="${esc(words.play)}">${ICON.play}${ICON.pause}</button><button type="button" class="demo-btn demo-fs" aria-label="${esc(words.full)}">${ICON.fs}${ICON.fsExit}</button></div></div>
   ${chapters ? '<div class="demo-chapters" hidden><div class="demo-track" role="slider" tabindex="0" aria-valuemin="0"><div class="demo-tip"></div></div><div class="demo-meta"><span class="demo-now"></span><span class="demo-dur"></span></div></div>' : ''}
   ${cap.length ? `<figcaption>${esc(cap.join(':'))}</figcaption>` : ''}
 </figure>`,
@@ -71,7 +84,41 @@ for (const [i, spec] of specs.entries()) demos.push(await (async () => {
 await browser.close();
 const css = readFileSync(join(here, '../templates/embed/demo-frame.css'), 'utf8');
 const js = readFileSync(join(here, '../templates/embed/demo-frame.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
-const page = `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demos</title>
+const title = demos[0].words?.title || 'Demos';
+// The page as the video alone. Its few colours follow the theme; the play
+// button keeps its light glass in both.
+const THEMED = [...new Set(demos.flatMap((d) => d.themes))];
+const viewCss = `html { height: 100%; } body { margin: 0; min-height: 100%; background: var(--page); color: var(--demo-ink); font: 16px/1.5 system-ui, sans-serif; }
+:root { --page: #f3f4f2; --demo-ink: #1b1f1d; --demo-ink-2: #5f6763; --demo-line: #d4d8d5; --demo-accent: #1b1f1d; }
+html[data-theme=dark] { --page: #131615; --demo-ink: #eceeec; --demo-ink-2: #9aa29e; --demo-line: #323836; --demo-accent: #eceeec; }
+main { width: min(100%, calc((100vh - 70px) * 16 / 9)); margin: 0 auto; }
+.demo-box { border: 0; border-radius: 0; box-shadow: none; } .demo-big, .demo-btn, .demo-len { color: #17201a; }
+.demo-chapters { padding: 0 12px 8px; }
+.demo-poster[data-for] ~ .demo-poster[data-for] { display: none; }
+${THEMED.map((n) => `html[data-theme="${n}"] .demo-poster[data-for] { display: none; } html[data-theme="${n}"] .demo-poster[data-for="${n}"] { display: block; }`).join('\n')}
+#said { display: none; margin: 0; }
+@media (max-width: 760px) { main { width: 100%; } #said { display: block; min-height: 4.3em; padding: 6px 14px 16px; font-size: 18px; line-height: 1.4; } }`;
+const viewJs = `(() => {
+  // The reader's theme: named in the address by the host, else the system's.
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const set = () => { document.documentElement.dataset.theme = (/theme=(dark|light)/.exec(location.hash + location.search) || [])[1] || (dark.matches ? 'dark' : 'light'); };
+  set(); dark.addEventListener('change', set); addEventListener('hashchange', set);
+  const CAPTIONS = ${JSON.stringify(demos[0].captions).replace(/</g, '\\u003c')}, said = document.getElementById('said');
+  const say = (t) => { const c = CAPTIONS.find(([a, z]) => t >= a && t < z); const text = c ? c[2] : ''; if (said.textContent !== text) said.textContent = text; };
+  document.querySelector('.demo').addEventListener('demo:time', (e) => say(e.detail.t));
+  say(${JSON.stringify(0)});
+})();`;
+const page = view
+  ? `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>${css}
+${viewCss}</style></head><body><main>
+${demos[0].html}
+<p id="said" aria-live="off"></p>
+</main>
+${demos[0].data}
+<script>${viewJs}</script>
+<script>${js}</script></body></html>`
+  : `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demos</title>
 <style>body { margin: 0; padding: 40px; font: 16px/1.5 system-ui, sans-serif; background: #f6f8f4; } main { display: grid; gap: 48px; max-width: 960px; margin: 0 auto; }
 ${css}</style></head><body><main>
 ${demos.map((d) => d.html).join('\n')}

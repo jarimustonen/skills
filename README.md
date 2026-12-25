@@ -26,7 +26,7 @@ In [pi](https://pi.dev), the repository also works as a package:
 - [using-the-browser](skills/using-the-browser/SKILL.md) — operate websites with or without sign-in, and turn recurring browser work into scripts. Install just this skill with `npx skills@latest add jarimustonen/skills --skill using-the-browser`.
 - [prototype](skills/prototype/SKILL.md) — build several genuinely different versions of a UI piece behind a live picker. Adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills); its own [MIT license](skills/prototype/LICENSE) keeps the original copyright.
 - [demo-video](skills/demo-video/SKILL.md) — show what a product does as an HTML scene built from its own UI: stills, MP4, a reviewer's player and a live copy for a web page, with checks for captions, camera and claims. Needs Node, Playwright with a Chromium browser, and ffmpeg for MP4.
-- [prototype-video](skills/prototype-video/SKILL.md) — present a prototype round as a video of the same situations in every direction, on one page with the live picker. Builds on `prototype` and `demo-video`; install the three together.
+- [prototype-video](skills/prototype-video/SKILL.md) — present a prototype round as a video that walks the chooser through its directions, from the prototype's own markup, as one self-contained page. Builds on `prototype` and `demo-video`; install the three together.
 
 [MIT License](LICENSE), except `skills/prototype`, which carries its own MIT
 license and copyright. The example in `skills/prototype-video/example/` includes

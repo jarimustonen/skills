@@ -131,7 +131,11 @@ const inlineBody = (html) => html.replace(/(<img\b[^>]*?\bsrc=")((?:file|https?)
 // ---------- Capture ----------
 const browser = await launch();
 const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
-const styles = [], chapters = [], problems = [];
+const styles = [], problems = [];
+// A round with themes is captured once in each (`themes: { light: '&theme=light',
+// dark: '&theme=dark' }`, a name and what it adds to every address), and the
+// scene shows the set its page asks for.
+const THEMES = Object.entries(story.themes ?? { default: '' }), runs = [];
 // Style sheets are kept one by one and shared by every picture that has the
 // same one, since a sheet with fonts in it is large and rarely changes.
 const picture = async (page) => {
@@ -160,16 +164,18 @@ const act = async (page, beat) => {
   return { kind, rect: { x: b.x, y: b.y, w: b.width, h: b.height }, text, run, scrolled };
 };
 try {
+  for (const [theme, suffix] of THEMES) {
+  const chapters = [];
   for (const [mi, moment] of story.moments.entries()) {
     // What is the same in every direction is told once, before the takes: `all`.
     for (const [di, direction] of [[-1, { id: 'all', open: story.directions[0].open }], ...story.directions.entries()]) {
       const part = moment[direction.id];
       if (!part) continue;
-      const where = `${moment.id}/${direction.id}`;
+      const where = `${moment.id}/${direction.id}${theme === 'default' ? '' : ` (${theme})`}`;
       const page = await context.newPage();
       page.on('pageerror', (e) => problems.push(`${where}: ${e}`));
       const open = part.open ?? direction.open;
-      await page.goto(address(open), { waitUntil: 'load' });
+      await page.goto(address(open + suffix), { waitUntil: 'load' });
       await page.addStyleTag({ content: `${HIDE.join(', ')} { display: none !important; }` });
       await settle(page, part.settle);
       for (const step of part.prepare ?? []) { await (await act(page, step)).run(); await settle(page, part.settle); }
@@ -197,12 +203,12 @@ try {
         }
         beats.push({ caption: beat.caption ?? null, things: beat.things ?? null, act: did, look, shot: await picture(page) });
       }
-      // `call` reaches the same place in a page that is already open, for a
-      // page that cannot be given an address (one held inline in another).
-      chapters.push({ moment: mi, direction: di, address: open, calls: [part.call ?? [direction.call, moment.call]].flat().filter(Boolean), beats });
+      chapters.push({ moment: mi, direction: di, beats });
       await page.close();
       console.log(`${where}: ${beats.length} picture${beats.length > 1 ? 's' : ''}`);
     }
+  }
+  runs.push(chapters);
   }
 } catch (e) {
   await browser.close();
@@ -210,6 +216,16 @@ try {
 }
 await browser.close();
 if (problems.length) fail(`the prototype threw while it was captured:\n  ${problems.join('\n  ')}`);
+
+// One list of chapters, each beat with its picture in every theme. Where the
+// pointer goes and what is looked at are taken from the first theme: a theme
+// changes colours, not layout.
+const names = THEMES.map(([name]) => name);
+const chapters = runs[0].map((c, ci) => ({ moment: c.moment, direction: c.direction, beats: c.beats.map((b, bi) => ({
+  caption: b.caption, things: b.things, look: b.look, act: b.act && { kind: b.act.kind, rect: b.act.rect, text: b.act.text },
+  shots: Object.fromEntries(names.map((n, ti) => [n, runs[ti][ci].beats[bi].shot])),
+  befores: b.act?.before ? Object.fromEntries(names.map((n, ti) => [n, runs[ti][ci].beats[bi].act.before])) : null,
+})) }));
 
 // ---------- The scene directory ----------
 mkdirSync(outDir, { recursive: true });
@@ -221,12 +237,12 @@ if (kept.length) console.log(`kept ${kept.join(', ')} as they are (--fresh takes
 for (const f of ['scene-kit.js', 'scene-kit.css']) copyFileSync(join(videoSkill, 'lib', f), join(outDir, f));
 const data = {
   title: story.title, lang: story.lang ?? 'en', labels: story.labels ?? {}, viewport, prototype: story.prototype,
-  directions: story.directions.map(({ id, name, axis, wins, costs, try: tryIt, today, hue }) => ({ id, name, axis, wins, costs, try: tryIt, today: !!today, hue })),
+  directions: story.directions.map(({ id, name, axis, wins, costs, try: tryIt, today }) => ({ id, name, axis, wins, costs, try: tryIt, today: !!today })),
   moments: story.moments.map(({ id, name }) => ({ id, name })),
-  choice: story.choice ?? null, styles, chapters,
+  choice: story.choice ?? null, themes: story.themes ? names : [], styles, chapters,
 };
 const js = `window.STORY = ${JSON.stringify(data)};\n`;
 writeFileSync(join(outDir, 'shots.js'), js);
-console.log(`${join(outDir, 'scene.html')}: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.beats.reduce((k, b) => k + 1 + (b.act?.before ? 1 : 0), 0), 0)} pictures, ${styles.length} style sheets, shots.js ${(Buffer.byteLength(js) / 1e6).toFixed(1)} MB`);
+console.log(`${join(outDir, 'scene.html')}: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.beats.reduce((k, b) => k + 1 + (b.befores ? 1 : 0), 0), 0) * names.length} pictures, ${styles.length} style sheets, shots.js ${(Buffer.byteLength(js) / 1e6).toFixed(1)} MB`);
 if (lost.size) console.log(`note: the pictures lack ${[...lost].join('; ')}. Look at the stills beside the prototype.`);
 if (outside.size) console.log(`note: ${outside.size} file(s) are fetched from the network when the scene runs, so a packed copy will not pass check-live:\n  ${[...outside].slice(0, 5).join('\n  ')}`);

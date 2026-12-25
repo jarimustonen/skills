@@ -211,7 +211,8 @@ the file's size, which the packer prints.
 
 The web MP4 is for places that cannot run a scene, such as mail or chat.
 `embed-page.mjs` builds a self-contained page with the frame and its chapter
-bar, for review or for a host that refuses framed addresses. A site that
+bar, for review or for a host that refuses framed addresses; with `--view`
+the page is the video alone, in its reader's theme. A site that
 draws the frame itself has its own copy of `templates/embed/` and gets the
 chapters and length from `chapters.mjs` into its build, run again whenever
 the scene's times change, since a stale list puts the segments in the wrong
@@ -221,6 +222,10 @@ would play by itself. A product with a dark theme gets one live file for both th
 
 The messages between page and scene, how the frame behaves and why, themes,
 and hosts with a strict CSP are in `references/embed.md`.
+
+The checks cover what a script can know. How the page behaves where it lands
+is found only there, so before a page goes out, open it the way its reader
+will, in the same host, sandbox and themes, and press every control.
 
 ## What the scripts need
 

@@ -202,8 +202,6 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
   else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
 });
-// The same by call, for a page that holds this one inline and cannot give it an address.
-window.proto = { open: (v, moment) => setActive(v - 1, moment || 'start') };
 const q = new URLSearchParams(location.search);
 setActive((parseInt(q.get('v'), 10) || 1) - 1, q.get('at') || 'start');
 requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));

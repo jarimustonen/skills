@@ -14,7 +14,7 @@ export default {
   viewport: { width: 700, height: 440 },
 
   // The scene's own words ("Prototype · not in the product", "What it costs",
-  // …) and the page's (the play button's name, "Try it yourself") are
+  // …) and the page's (the play button's name) are
   // English; a story in another language gives its own in `labels: { … }`,
   // with the keys at the top of scene/scene.js.
   //
@@ -28,8 +28,10 @@ export default {
   // direction with `today: true` is how it works now: it gets no number and no
   // card in the choice, so list it first and keep it out of the picker's
   // numbered variants, or the numbers on screen stop being the keys to press.
-  // `hue: '#0f766e'` fixes a direction's colour, for one that keeps it from an
-  // earlier round.
+  //
+  // A round whose theme is chosen by address is captured in each:
+  // `themes: { light: '&theme=light', dark: '&theme=dark' }` names a theme
+  // and what it adds to every address.
   directions: [
     { id: 'ask', name: 'Ask first', axis: 'A question before anything is deleted', open: '?v=1',
       wins: 'Deleting is rare and a note is hard to write again', costs: 'One more press on every delete, read or not',
@@ -58,31 +60,27 @@ export default {
   // seen: a list of selectors is taken as one box round them all.
   //
   // A direction's part of a moment may carry open: (its own address),
-  // prepare: [beats done unseen before the first picture], settle: (ms to wait
-  // after each action, 250 unless said) and call: 'js' or a list of them,
-  // which reaches the same picture as `open` in a page that is already
-  // loaded. page.mjs --inline needs it, because a prototype held inside
-  // another page has no address; a direction and a moment may each carry a
-  // call instead, run in that order.
+  // prepare: [beats done unseen before the first picture] and settle: (ms to
+  // wait after each action, 250 unless said).
   //
   // What is the same in every direction is told once: a moment's `all: { … }`
   // is a take like the others, shown before them and marked as common.
   moments: [
     { id: 'delete', name: 'You delete a note',
-      ask: { call: 'proto.open(1)', beats: [
+      ask: { beats: [
         { caption: 'You press Delete on a note.', things: [['The note', 'in the list', 'ok'], ['You', 'not asked yet', 'none']] },
         { click: '[data-del="gift"]', caption: 'You are asked first. Nothing is deleted yet.', things: [['The note', 'still in the list', 'ok'], ['You', 'asked once', 'ask']] },
         { click: '[data-confirm]', caption: 'After your answer the note is gone for good.', things: [['The note', 'deleted', 'gone'], ['You', 'answered', 'ok']] },
       ] },
-      undo: { call: 'proto.open(2)', beats: [
+      undo: { beats: [
         { caption: 'You press Delete on the same note.', things: [['The note', 'in the list', 'ok'], ['You', 'not asked', 'none']] },
         { click: '[data-del="gift"]', caption: 'It is deleted at once. You can take it back for six seconds.', things: [['The note', 'deleted, can come back', 'wait'], ['You', 'not asked', 'none']] },
       ] } },
     { id: 'mistake', name: 'It was the wrong note',
-      ask: { open: '?v=1&at=deleted', call: 'proto.open(1, "deleted")', beats: [
+      ask: { open: '?v=1&at=deleted', beats: [
         { caption: 'If it was the wrong note, there is no way back.', things: [['The note', 'gone for good', 'gone'], ['A way back', 'none', 'none']] },
       ] },
-      undo: { open: '?v=2&at=deleted', call: 'proto.open(2, "deleted")', beats: [
+      undo: { open: '?v=2&at=deleted', beats: [
         { caption: 'If it was the wrong note, you press Undo.', things: [['The note', 'deleted, can come back', 'wait'], ['A way back', 'Undo, for six seconds', 'ask']] },
         { click: '[data-undo]', caption: 'The note is back where it was.', things: [['The note', 'back in the list', 'ok'], ['A way back', 'used', 'ok']] },
       ] } },

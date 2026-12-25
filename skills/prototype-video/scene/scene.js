@@ -1,22 +1,25 @@
 // Lays out and times the story in shots.js (window.STORY, written by
-// capture.mjs). The order is: each moment in turn, and inside it each
-// direction from the same start; then the choice. Nothing is timed by hand:
+// capture.mjs). The order is the story's: each moment in turn, and inside it
+// the directions it names; then the end picture, if there is one. Nothing is timed by hand:
 // a beat lasts as long as its caption takes to read, so retiming is editing
 // the story's words. Everything drawn is a function of t.
 (() => {
   const S = window.STORY, { span, pulse, ease, mix } = Kit;
   // The scene's own words. A story in another language replaces them in `labels`.
-  const L = { play: 'Play the video', pause: 'Pause the video', full: 'Full screen', exitFull: 'Exit full screen', position: 'Position in the video', all: 'The same in every direction', tryHere: 'Try it yourself, where the video is:', prototype: 'Prototype · not in the product', today: 'Today · how it works now', things: 'What happens', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
+  const L = { play: 'Play the video', pause: 'Pause the video', full: 'Full screen', exitFull: 'Exit full screen', position: 'Position in the video', all: 'The same in every direction', prototype: 'Prototype, not in the product', today: 'How it works today', choice: 'Your choice', wins: 'Right when', costs: 'What it costs', tryIt: 'Try by hand', view: 'The maker’s view', recommended: 'recommended', ...S.labels };
   document.documentElement.lang = S.lang;
   document.title = S.title;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // A direction keeps one number, one name and one colour through the video.
-  // The number is its place in the picker, so it is also the key to press.
-  const HUES = ['#2563eb', '#b45309', '#7c3aed', '#0f766e', '#be185d'];
+  // A direction keeps one number and one name through the video. The number
+  // is its place in the picker, so it is also the key to press there.
   let n = 0;
-  S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.hue = d.today ? '#334155' : d.hue || HUES[(n - 1) % HUES.length]; });
+  S.directions.forEach((d) => { d.number = d.today ? null : ++n; d.title = d.number ? `${d.number} · ${d.name}` : d.name; });
+  // A round captured in several themes shows the one its page asks for.
+  const THEMES = S.themes.length ? S.themes : ['default'];
+  let theme = THEMES[0];
+  if (S.themes.length) document.documentElement.dataset.theme = theme;
 
   // ---------- Time ----------
   // A caption is read while its picture is watched, so it stays 1.5 s plus a
@@ -26,10 +29,10 @@
   const plain = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&\w+;/g, 'x');
   const need = (h) => Math.max(3, 1.5 + plain(h).length / 15);
   const LEAD = 1.4, ENTER = 0.5, AFTER = 2.2;
-  const CAPTIONS = [], CHAPTERS = [], TRY = [], beats = [];
+  const CAPTIONS = [], CHAPTERS = [], beats = [];
   let t = 0;
   // A take told once for every direction has no direction of its own.
-  const ALL = { name: L.all, axis: '', hue: '#334155', number: null, all: true };
+  const ALL = { name: L.all, title: L.all, axis: '', number: null, all: true };
   const dirOf = (c) => S.directions[c.direction] ?? ALL;
   S.chapters.forEach((c, ci) => {
     const d = dirOf(c), m = S.moments[c.moment];
@@ -37,8 +40,9 @@
     c.firstOfMoment = ci === 0 || S.chapters[ci - 1].moment !== c.moment;
     let caption = null;
     c.beats.forEach((b, i) => {
-      const before = i ? LEAD : ENTER, last = beats.at(-1);
-      b.chapter = c; b.start = t; b.swap = t + (i ? LEAD : 0);
+      // The pointer needs time to get there; what comes by itself or by a call does not.
+      const lead = !i ? 0 : b.act?.rect ? LEAD : 0.3, before = i ? lead : ENTER, last = beats.at(-1);
+      b.chapter = c; b.start = t; b.swap = t + lead;
       b.things ??= i ? c.beats[i - 1].things : [];
       // A word that an action changed is marked for a moment. A take's first
       // picture marks nothing: it is the shared start, not a change.
@@ -52,11 +56,10 @@
     c.end = t;
     t = +t.toFixed(2);
     c.end = t; caption[1] = t;
-    CHAPTERS.push({ label: S.moments.length > 1 ? `${m.name}: ${d.name}` : d.name, start: c.start, end: t });
-    TRY.push({ start: c.start, end: t, address: c.address, calls: c.calls ?? [], direction: c.direction, moment: c.moment });
+    CHAPTERS.push({ label: S.moments.length > 1 ? `${m.name}: ${d.title}` : d.title, start: c.start, end: t });
   });
-  // The choice: every card says the same things in the same order, a row at a
-  // time across all cards, so the eye compares along the row.
+  // An end picture: every direction says the same things in the same order, a
+  // row at a time across them all, so the eye compares along the row.
   const STEP = 1.5, proposals = S.directions.filter((d) => !d.today);
   const choice = S.choice && { start: t, rows: 4 + (S.choice.recommend || S.choice.because ? 1 : 0) };
   if (choice) {
@@ -64,7 +67,7 @@
     // Read to decide, and the viewer can pause on it: quicker than a caption's pace.
     t += Math.min(24, Math.max(0.7 + choice.rows * STEP + 4, 1.5 + words.length / 22));
     t = +t.toFixed(2);
-    // The poster is the cards complete, before the maker's view joins them.
+    // The poster is the directions complete, before the maker's view joins them.
     choice.shown = choice.start + 0.7 + 3 * STEP + 0.6;
     CHAPTERS.push({ label: L.choice, start: choice.start, end: t });
   }
@@ -74,11 +77,12 @@
   // Each capture is a document of its own in a frame of the prototype's size,
   // so its CSS, media queries and fixed positions behave as they did.
   const { width: VW, height: VH } = S.viewport;
-  const AREA = { x: 40, y: 92, w: 1230, h: 764 }, K0 = Math.min(AREA.w / VW, AREA.h / VH);
+  const AREA = { x: 44, y: 96, w: 1230, h: 764 }, K0 = Math.min(AREA.w / VW, AREA.h / VH);
   const WIN = { w: VW * K0, h: VH * K0, x: AREA.x + (AREA.w - VW * K0) / 2, y: AREA.y };
-  const win = $('window'), frames = $('frames'), tab = $('tab'), press = $('press');
+  const win = $('window'), frames = $('frames'), who = $('who'), press = $('press');
   Object.assign(frames.style, { width: `${VW}px`, height: `${VH}px` });
-  Object.assign(win.style, { left: `${WIN.x - 3}px`, top: `${WIN.y - 3}px`, width: `${WIN.w}px`, height: `${WIN.h}px` });
+  Object.assign(win.style, { left: `${WIN.x - 1}px`, top: `${WIN.y - 1}px`, width: `${WIN.w}px`, height: `${WIN.h}px` });
+  Object.assign(who.style, { left: `${WIN.x}px`, top: `${WIN.y - 56}px` });
   const restore = 'for (const e of document.querySelectorAll("[data-shot-scroll]")) { const [x, y] = e.dataset.shotScroll.split(","); e.scrollLeft = +x; e.scrollTop = +y; }';
   const frame = (s) => {
     const f = document.createElement('iframe');
@@ -94,7 +98,7 @@
   const pictures = [], loads = [];
   // A beat's picture, and before it the same page scrolled to what is pressed
   // next, when that was out of sight.
-  beats.forEach((b) => { if (b.act?.before) b.before = frame(b.act.before); b.frame = frame(b.shot); });
+  beats.forEach((b) => { b.frames = {}; b.befores ??= null; b.beforeFrames = {}; for (const name of THEMES) { if (b.befores) b.beforeFrames[name] = frame(b.befores[name]); b.frames[name] = frame(b.shots[name]); } });
 
   // What part of the prototype fills the window: all of it, or the part a
   // beat's `look` names, in the window's own shape and at most 2.5 times closer.
@@ -119,7 +123,7 @@
   const beatAt = (at) => beats.findLast((b) => at >= b.start) ?? beats[0];
   // The picture on screen: the beat's own once its action has happened.
   const shown = (b, at) => (at >= b.swap ? b : beats[beats.indexOf(b) - 1]);
-  const pictureAt = (b, at) => (at >= b.swap ? b.frame : b.before && at >= b.start + 0.05 ? b.before : beats[beats.indexOf(b) - 1].frame);
+  const pictureAt = (b, at) => (at >= b.swap ? b.frames[theme] : b.befores && at >= b.start + 0.05 ? b.beforeFrames[theme] : beats[beats.indexOf(b) - 1].frames[theme]);
   // Before a press the view must hold the control, so it pulls back to the
   // whole page when the closer view of the beat before would leave it out.
   const holds = (v, r) => r.x >= v.x && r.y >= v.y && r.x + r.w <= v.x + v.w && r.y + r.h <= v.y + v.h;
@@ -157,36 +161,35 @@
   const pointing = acts.map((b) => [b.start + 0.1, b.swap + 1]);
 
   // ---------- The side panel ----------
-  $('things-title').textContent = L.things;
   let drawn = {};
   const once = (key, value, draw) => { if (drawn[key] !== value) { drawn[key] = value; draw(); } };
   function panel(at, c, b) {
     const d = dirOf(c), m = S.moments[c.moment];
     once('direction', c.direction, () => {
-      $('world').style.setProperty('--hue', d.hue);
-      tab.innerHTML = `${d.number ? `${d.number} · ` : ''}${esc(d.name)}`;
-      $('badge').textContent = d.today ? L.today : L.prototype;
-      $('badge').toggleAttribute('data-today', !!d.today);
+      who.textContent = d.title;
+      $('label').textContent = d.today ? L.today : L.prototype;
       $('axis').textContent = d.axis ?? '';
-      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction || d.all ? ' data-on' : ''} style="--hue: ${x.hue}">${x.number ? `<b>${x.number}</b>` : ''}${esc(x.name)}</li>`).join('');
+      $('strip').innerHTML = S.directions.map((x, i) => `<li${i === c.direction || d.all ? ' data-on' : ''}>${esc(x.title)}</li>`).join('');
     });
-    once('moment', c.moment, () => { $('count').textContent = `${c.moment + 1} / ${S.moments.length}`; $('moment').textContent = m.name; });
+    // One moment needs no name of its own; the chapters are then the directions.
+    once('moment', c.moment, () => { $('moment').textContent = S.moments.length > 1 ? m.name : ''; });
     once('things', beats.indexOf(b), () => {
-      $('things-title').style.visibility = b.things.length ? '' : 'hidden'; // a story may name no things
-      $('things').innerHTML = b.things.map(([name, word, kind]) => `<li><span>${esc(name)}</span><b class="state" data-kind="${kind}">${esc(word)}</b></li>`).join('');
+      $('things').style.visibility = b.things.length ? '' : 'hidden'; // a story may name no things
+      $('things').innerHTML = b.things.map(([name, word, kind]) => `<li><span>${esc(name)}</span><b data-kind="${kind}">${esc(word)}</b></li>`).join('');
     });
-    const k = pulse(at, b.swap, b.swap + 1.5, 0.3);
-    [...$('things').children].forEach((li, i) => { li.style.boxShadow = b.changed[i] && k ? `inset 0 0 0 ${4 * k}px ${d.hue}` : ''; });
+    // A word an action changed is tinted for a moment, so the eye finds it.
+    const k = pulse(at, b.swap, b.swap + 1.6, 0.3);
+    [...$('things').children].forEach((li, i) => { li.style.background = b.changed[i] && k ? `color-mix(in srgb, var(--ink) ${Math.round(9 * k)}%, transparent)` : ''; });
   }
 
   // ---------- The choice ----------
   if (choice) {
     const view = S.choice.recommend || S.choice.because;
     const pick = S.directions.find((d) => d.id === S.choice.recommend);
-    $('choice').innerHTML = `<span class="badge">${esc(L.prototype)}</span><p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div class="card" style="--hue: ${d.hue}">
-      <h3 data-row="0"><b>${d.number}</b> · ${esc(d.name)}</h3><p class="axis" data-row="0">${esc(d.axis)}</p>
+    $('choice').innerHTML = `<p class="lead" data-row="0">${esc(S.choice.question)}</p><div class="cards">${proposals.map((d) => `<div>
+      <h3 data-row="0">${esc(d.title)}</h3><p class="axis" data-row="0">${esc(d.axis)}</p>
       <dl>${[[L.wins, d.wins], [L.costs, d.costs], [L.tryIt, d.try]].map(([label, text], i) => (text ? `<div data-row="${i + 1}"><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>` : '')).join('')}</dl></div>`).join('')}</div>
-      ${view ? `<p class="view" data-row="4"><b>${esc(L.view)}</b>${pick ? `${pick.number} · ${esc(pick.name)} (${esc(L.recommended)}). ` : ''}${esc(S.choice.because)}</p>` : ''}`;
+      ${view ? `<p class="view" data-row="4"><b>${esc(L.view)}</b>${pick ? `${esc(pick.title)} (${esc(L.recommended)}). ` : ''}${esc(S.choice.because)}</p>` : ''}`;
   }
   const rows = [...document.querySelectorAll('#choice [data-row]')];
 
@@ -207,12 +210,10 @@
     panel(at, c, on);
     // A new direction comes in from blank, so it reads as another take of the same situation.
     const enter = c.start ? span(at, c.start, c.start + 0.35) : 1, leave = inChoice ? 1 - span(at, choice.start, choice.start + 0.4) : 1;
-    win.style.opacity = tab.style.opacity = String(Math.min(enter, leave));
+    win.style.opacity = who.style.opacity = String(Math.min(enter, leave));
     $('panel').style.opacity = String(Math.min(c.firstOfMoment ? enter : 1, leave));
-    const [tx, ty] = [WIN.x - 3, WIN.y - 3 - tab.offsetHeight];
-    tab.style.left = `${tx}px`; tab.style.top = `${ty}px`;
     const act = b.act?.rect && at >= b.swap - 0.35 && at < b.swap ? b.act.rect : null;
-    if (act) { const [x, y] = onStage(act.x, act.y, at); Object.assign(press.style, { left: `${x - WIN.x - 6}px`, top: `${y - WIN.y - 6}px`, width: `${act.w * k + 4}px`, height: `${act.h * k + 4}px` }); }
+    if (act) { const [x, y] = onStage(act.x, act.y, at); Object.assign(press.style, { left: `${x - WIN.x - 5}px`, top: `${y - WIN.y - 5}px`, width: `${act.w * k + 4}px`, height: `${act.h * k + 4}px` }); }
     press.style.opacity = act ? '1' : '0';
     if (stops.length) Kit.pointer(at, stops, inChoice ? [0, 0] : pointing);
     if (choice) {
@@ -228,24 +229,15 @@
   window.FPS = 60;
   window.CHAPTERS = CHAPTERS;
   window.CAPTIONS = CAPTIONS;
-  // For the page that puts the video beside the live picker: which address
-  // each stretch of the video shows, and the frame that works as its poster.
-  // The words of the video as data, for a page that sets them in its own type
-  // where the frame is too small to read: who is on, and from when.
-  window.WORDS = {
-    title: S.title, things: L.things, tryHere: L.tryHere, moments: S.moments.map((m) => m.name),
-    directions: S.directions.map((d) => ({ name: d.number ? `${d.number} · ${d.name}` : d.name, hue: d.hue })), all: { name: L.all, hue: ALL.hue },
-    beats: beats.map((b) => ({ at: +b.swap.toFixed(2), direction: b.chapter.direction, moment: b.chapter.moment, things: b.things })),
-    captions: CAPTIONS.map(([a, z, h]) => [+a.toFixed(2), +z.toFixed(2), plain(h)]),
-    choice: choice ? { at: choice.start, label: L.choice, question: S.choice.question, wins: L.wins, costs: L.costs, tryIt: L.tryIt, view: L.view,
-      cards: proposals.map((d) => ({ name: `${d.number} · ${d.name}`, hue: d.hue, axis: d.axis, wins: d.wins, costs: d.costs, try: d.try })),
-      says: S.choice.recommend || S.choice.because ? [S.directions.find((d) => d.id === S.choice.recommend), S.choice.because].map((x, i) => (i ? x : x && `${x.number} · ${x.name} (${L.recommended}).`)).filter(Boolean).join(' ') : null } : null,
-  };
   // The words of the frame a page puts round the video, in the story's language.
   window.FRAME_WORDS = { lang: S.lang, play: L.play, pause: L.pause, full: L.full, exitFull: L.exitFull, position: L.position, title: S.title };
-  window.TRY = { names: S.directions.map((d) => (d.number ? `${d.number} · ${d.name}` : d.name)), spans: TRY };
-  // The choice is where the video ends, so a page holds it instead of starting over.
+  // Themes, for the packer and a page that follows its reader's.
+  window.THEMES = S.themes;
+  window.setTheme = (name) => { if (THEMES.includes(name)) { theme = name; document.documentElement.dataset.theme = name; } };
+  // The video ends where its story ends, so a page holds that instead of starting over.
   window.LOOP = false;
-  window.POSTER = choice ? +choice.shown.toFixed(2) : +(S.chapters[0].start + 1).toFixed(2);
+  // The frame that stands for the video before it plays: an end picture when
+  // there is one, otherwise the first take with its caption up.
+  window.POSTER = choice ? +choice.shown.toFixed(2) : +(S.chapters[0].start + 1.5).toFixed(2);
   window.ready = Promise.all([document.fonts.ready, ...loads]).then(() => window.seek(0));
 })();

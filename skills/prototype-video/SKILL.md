@@ -1,6 +1,6 @@
 ---
 name: prototype-video
-description: Present a finished prototype round as a video that takes the person who chooses through its directions, built from the working prototype's own markup and delivered on one page with the live picker, so the viewer can go from the video to trying a direction. Use when a prototype round should be presented or explained as a video, or a brief asks for a prototype round with a video. Builds on prototype (the round) and demo-video (the scene, renderer and page). Not for making the round itself, and not for a demo of a shipped feature (demo-video).
+description: Present a finished prototype round as a video that takes the person who chooses through its directions, built from the working prototype's own markup and delivered as one self-contained page that is the video. Use when a prototype round should be presented or explained as a video, or a brief asks for a prototype round with a video. Builds on prototype (the round) and demo-video (the scene, renderer and page). Not for making the round itself, and not for a demo of a shipped feature (demo-video).
 ---
 
 # A prototype round as a video
@@ -16,7 +16,10 @@ people judge the first screen of each and stop.
 
 You are their guide through the round. Take them briskly through the
 directions so that they can follow how each one works, well enough to say
-which work and which do not, and in which direction to go on. The decision is
+which work and which do not, and in which direction to go on. Brisk means the
+first direction is on screen within seconds and nothing is explained that
+they already know; and what they get is the video, with the picker beside it
+as `prototype` hands it over, not a page of things to read around it. The decision is
 theirs. What to show, in what order, at what length, what to leave out, and
 whether a video is the right thing at all are yours, and you settle them for
 this round without asking.
@@ -68,9 +71,16 @@ steps where the directions part with the rest said in a caption, and a
 direction known to be wrong needs only the moment that shows why.
 
 **Keeping the directions apart.** The viewer meets several unfamiliar things
-at once and has to hold them for minutes. One name, one number and one colour
-for each, beside the picture the whole time and the same as in the picker,
-has been enough; the number is then also the key to press when they try it.
+at once and has to hold them through the video. One name and one number for
+each, beside the picture the whole time and the same as in the picker, has
+been enough; the number is then also the key to press when they try it. All
+the directions belong in one video, since a viewer sent to three would
+compare from memory.
+
+**A plain frame.** Everything the video adds around the prototype competes
+with the product being judged. Plain type on a quiet ground, in the page's
+own light or dark, has served; borders in a direction's colour, badges,
+tinted pills and cards read as decoration and as a second design to judge.
 
 **Saying what happened.** A picture shows what a person would see. It often
 does not show what became of the thing they care about (the message, the job,
@@ -89,13 +99,12 @@ rests on how the product is used, and it reads as a view when it comes after
 the directions have been seen in the same form, marked as yours with its
 reason. Earlier than that, everything after it reads as an argument for it.
 
-**How it ends.** The viewer should leave with something to act on. For a
-round with a real choice, ending on the directions side by side has worked,
-each saying in the same order when it is the right one, what it costs, and
-what to try by hand because a video cannot show it. If what would decide the
-matter is a fact nobody has, the end says that. If the round's question is
-whether one idea works at all, the end is what it showed and what is still
-open.
+**How it ends.** The viewer should leave with something to act on. Often the
+walk is enough and the video simply ends on its last direction. Where what
+the directions cost is not visible in the walk, a closing picture of them side
+by side has worked, each saying in the same order when it is the right one,
+what it costs, and what to try by hand. If what would decide the matter is a
+fact nobody has, the end says that.
 
 **Length.** A caption is read while its picture is watched, so a step takes
 about as long as its words, and the scene times it that way. Length is then
@@ -106,13 +115,14 @@ give a video that has to be watched twice.
 **Readable where it is watched.** What decides the matter belongs in the
 captions and the state words, in type the video and the page control, and not
 only in the prototype's own small text. On a phone held upright nothing
-inside the frame can be read at all, which is why the page repeats the words
-under the video in its own type.
+inside the frame can be read at all, which is why the page repeats the
+captions under the video in its own type.
 
 ## Making it
 
 `making.md` beside this file has what is exact: how the pictures are taken
 from the prototype and what a capture cannot carry, the story's format and
-what the scene assumes, the commands, the page, and what a next round keeps.
+what the scene assumes, the commands, what goes out and how it is tried where
+it lands, and what a next round keeps.
 Read it when you start making the video; `example/` holds a small round and
 its complete story to run first.

@@ -21,10 +21,11 @@ the pictures, and the story lists anything else shown only for the reviewer,
 since it would cover the page and repeat the video's own frame.
 
 Capturing needs each direction to have an address, which the picker gives
-(`?v=2`); a theme chosen by address is captured the same way. A state is
-reached by clicking as a person would, or opened directly where `prototype`
-gave the moment an address. A moment opened that way has to be as live as one
-reached by hand, because the page sends the viewer there to try it.
+(`?v=2`). A state is reached by clicking as a person would, opened directly
+where `prototype` gave the moment an address, or reached by a call the round
+offers. A round with themes chosen by address is captured in each of them
+(`themes` in the story), and the scene then shows the one its page asks for,
+with its own frame in a matching tone.
 
 ## The story
 
@@ -37,10 +38,10 @@ choice. No times are written.
 The scene that plays a story assumes a shape: moments in the story's order
 and, inside each, the directions it names in theirs; one prototype window
 with a side panel; captions timed to reading; an optional closing picture of
-one card per direction with up to three rows. A moment may name one
+the directions side by side with up to three rows each. A moment may name one
 direction, some, or tell something once for all, so most orders can be
-written as a story, and state words, card rows and the maker's view are each
-left out by not writing them. Anything else is done in the scene's own three
+written as a story, and state words, the closing picture, its rows and the
+maker's view are each left out by not writing them. Anything else is done in the scene's own three
 files, which are copied beside the captures once and are then that video's
 to edit.
 
@@ -59,7 +60,7 @@ node $V/render.mjs sheet scene/scene.html --every 4   # the whole video on one i
 node $V/check-captions.mjs scene/scene.html
 node $V/check-words.mjs --words <names that must not show> scene/scene.html
 node $V/render.mjs video scene/scene.html out/round.mp4
-node $P/scripts/page.mjs scene/ <prototype.html or its address> out/page/
+node $P/scripts/view.mjs scene/ out/index.html        # the video as one page
 ```
 
 The scripts find `demo-video` beside this skill or at `--video-skill <dir>`.
@@ -73,18 +74,23 @@ state word is true of the picture beside it, whether one thing has one name
 throughout, and whether someone reading only the captions and the state words
 would still get the difference.
 
-## The page
+## What goes out
 
-`scripts/page.mjs` makes what the chooser gets: the video with a chapter for
-each direction in each moment, the closing cards and, under 760 px, the
-captions and state words in the page's own type, and the live prototype with
-a button for each direction that opens it where the video is. It takes the
-round as one self-contained HTML file, copied beside the page so that the two
-travel as a directory, or as an address the chooser can reach. Where the page
-has to be a single file that frames no address, as in an app's sandboxed
-view, `--inline` carries the prototype inside it; a prototype held that way
-has no address, so each take then names the `call` that reaches it. The MP4
-is for where a page cannot go, and the picker's address goes with it.
+`scripts/view.mjs` makes the video as one self-contained page: the frame
+fills the page, with play, pause, seeking by chapter and full screen where
+the host allows it, and under 760 px the captions in the page's own type.
+There is a chapter for each direction in each moment. The page follows its
+reader's theme, named in its address by the host (`…#app-theme=dark`) or
+else the system's, when the round was captured in several. The MP4 is for
+where a page cannot go. The live picker is offered beside the video as its
+own thing, at its own address, as `prototype` hands it over.
+
+The scripts check what they can: reading times, forbidden words, and that
+the packed file loads nothing a strict host would refuse. They cannot tell
+how the result behaves where it lands, and a page that passed every check
+has still come out wrong in a dark-themed, sandboxed view. So before it
+goes out, open it the way the receiver will, in the same host and sandbox
+and in each theme, and press every control it shows.
 
 ## Afterwards
 
@@ -92,7 +98,7 @@ The story and scene live with the round's sources; renders stay out of
 version control. A next round usually keeps the situations and the things
 whose states are named, since those are the round's real questions, so its
 story starts from this one, and a direction that carries over keeps its name
-and colour (`hue`). When a direction is chosen, its state words are a short
+and number. When a direction is chosen, its state words are a short
 statement of the behaviour that was agreed and belong in the hand-off to
 whoever builds it, before `prototype` clears the prototype surface and the
 story with it.

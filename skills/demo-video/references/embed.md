@@ -47,7 +47,9 @@ switches it at any moment, keeping `t`. The default switch is
 that switches another way defines `window.setTheme(name)`. A page with a
 theme choice sends the message to a playing scene when the reader changes
 theme, and keeps a poster per theme, because the poster is what most readers
-see. The things a theme should not reach stay in their own colours: a
+see. The frame does the sending: a page that sets `<html data-theme>` has it
+passed to the scene before play and whenever it changes, and `embed-page.mjs
+--view` sets it from the page's address or the system. The things a theme should not reach stay in their own colours: a
 made-up third-party web page does not follow the reader's theme. The renderer and the checks open a file without a query, so a render or a
 check in another theme runs on a copy of the scene with the attribute set.
 

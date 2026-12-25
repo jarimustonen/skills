@@ -14,6 +14,7 @@
 //       one image of small stills in time order, to look over a whole video
 //   node render.mjs video <scene.html> [<out.mp4>] [--fps <n>] [--scale 1] [--jobs <n>] [--from <s>] [--to <s>]
 //       every frame, encoded by ffmpeg as H.264 that browsers and phones play
+//   (stills, sheet and video take --theme <name> for a scene that has themes)
 //   node render.mjs player <scene.html> [<out.html>]
 //       one file for a reviewer: the scene with a timeline, chapters, frame
 //       steps and the timecode to quote in feedback
@@ -31,7 +32,7 @@ import { pack } from './pack-live.mjs';
 
 const { values: o, positionals: [cmd, scene, ...rest] } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string' }, every: { type: 'string' }, cols: { type: 'string', default: '4' }, fps: { type: 'string' },
-  scale: { type: 'string' }, jobs: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
+  scale: { type: 'string' }, theme: { type: 'string' }, jobs: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
 } });
 if (!['stills', 'sheet', 'video', 'player'].includes(cmd) || !scene) {
   console.error('usage: node render.mjs stills|sheet|video|player <scene.html> ...   (the header of this file has the options)');
@@ -39,6 +40,8 @@ if (!['stills', 'sheet', 'video', 'player'].includes(cmd) || !scene) {
 }
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const name = basename(scene).replace(/\.html?$/, '');
+// A scene with themes (window.setTheme) is drawn in the one --theme names.
+const open = async (opts) => { const page = await openScene(browser, scene, opts); if (o.theme) await page.evaluate((n) => window.setTheme?.(n), o.theme); return page; };
 const draw = (page, t) => page.evaluate((at) => { window.seek(at); return new Promise((done) => requestAnimationFrame(() => done())); }, t);
 const stamp = (t) => t.toFixed(2).padStart(6, '0');
 
@@ -61,7 +64,7 @@ if (cmd === 'player') {
 const browser = await launch();
 try {
   if (cmd === 'stills') {
-    const page = await openScene(browser, scene, { scale: Number(o.scale || 1) });
+    const page = await open({ scale: Number(o.scale || 1) });
     const dir = o.out || join(dirname(resolve(scene)), 'out');
     mkdirSync(dir, { recursive: true });
     for (const t of await times(page)) {
@@ -74,7 +77,7 @@ try {
 
   if (cmd === 'sheet') {
     o.every ||= rest.length ? '' : '5';
-    const page = await openScene(browser, scene, { scale: Number(o.scale || 0.25) });
+    const page = await open({ scale: Number(o.scale || 0.25) });
     const list = await times(page), cols = Number(o.cols);
     const dir = mkdtempSync(join(tmpdir(), 'sheet-'));
     for (const [i, t] of list.entries()) { await draw(page, t); await page.screenshot({ path: join(dir, `${String(i).padStart(4, '0')}.png`) }); }
@@ -87,7 +90,7 @@ try {
   }
 
   if (cmd === 'video') {
-    const first = await openScene(browser, scene, { scale: Number(o.scale || 1) });
+    const first = await open({ scale: Number(o.scale || 1) });
     const info = await first.evaluate(() => ({ dur: window.DURATION, fps: window.FPS }));
     const fps = Number(o.fps || info.fps || 60), from = Number(o.from || 0), to = Math.min(Number(o.to || info.dur), info.dur);
     const frames = Math.round((to - from) * fps);
@@ -96,7 +99,7 @@ try {
     // Several pages draw frames at once; ffmpeg gets them in order.
     const jobs = Math.max(1, Math.min(Number(o.jobs || 4), availableParallelism(), frames));
     const pages = [first];
-    while (pages.length < jobs) pages.push(await openScene(browser, scene, { scale: Number(o.scale || 1) }));
+    while (pages.length < jobs) pages.push(await open({ scale: Number(o.scale || 1) }));
     // yuv420p and an even size are what phones and browsers decode; faststart
     // puts the index first so playback starts before the file has loaded.
     const ff = spawn(FFMPEG, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
