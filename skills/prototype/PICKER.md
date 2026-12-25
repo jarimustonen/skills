@@ -126,6 +126,7 @@ In a framework, keep the class names and structure; only the rendering syntax ch
 - **Verbatim.** These values are the spec. No project fonts, no brand colors, no theme switching, no extra shadows or borders.
 - **The highlight slides; the variant swap stays instant.** The active pill animates between buttons (250ms, strong ease-out) as spatial feedback on the picker itself — but the variant being previewed still switches with no transition. The `width` transition is a deliberate exception to the transform/opacity rule: the element is 28px tall, absolutely positioned, and has no layout dependents, so the paint cost is negligible.
 - **One allowed modification:** if a variant occupies the bottom-center of the screen (a toast stack, a bottom sheet, a dock), set `data-position="top"` so the picker never covers the work. Nothing else about it may move or change.
+- **One chip when a round is joined with something else.** A page that puts a round beside other leaves (as `prototype-video` does with a video) takes this chip from this file and hides the round's own, so the look is specified here once. There a name stays on one line, and the chip may tighten its padding to fit a phone's width.
 - **Replay is conditional.** Render the replay button and its divider only when at least one variant has an entrance or state animation worth re-triggering; a static comparison gets a shorter pill.
 
 ## Behavior contract

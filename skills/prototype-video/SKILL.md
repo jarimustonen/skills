@@ -1,6 +1,6 @@
 ---
 name: prototype-video
-description: Present a finished prototype round as a video that takes the person who chooses through its directions, built from the working prototype's own markup and delivered as one self-contained page that is the video. Use when a prototype round should be presented or explained as a video, or a brief asks for a prototype round with a video. Builds on prototype (the round) and demo-video (the scene, renderer and page). Not for making the round itself, and not for a demo of a shipped feature (demo-video).
+description: Present a finished prototype round as a video that takes the person who chooses through its directions, built from the working prototype's own markup and delivered as one page whose chip leads from the video to each direction, live. Use when a prototype round should be presented or explained as a video, or a brief asks for a prototype round with a video. Builds on prototype (the round) and demo-video (the scene, renderer and page). Not for making the round itself, and not for a demo of a shipped feature (demo-video).
 ---
 
 # A prototype round as a video
@@ -18,8 +18,8 @@ You are their guide through the round. Take them briskly through the
 directions so that they can follow how each one works, well enough to say
 which work and which do not, and in which direction to go on. Brisk means the
 first direction is on screen within seconds and nothing is explained that
-they already know; and what they get is the video, with the picker beside it
-as `prototype` hands it over, not a page of things to read around it. The decision is
+they already know; and what they get is one thing to open, the video first and
+the directions themselves behind the same chip, not a page of things to read. The decision is
 theirs. What to show, in what order, at what length, what to leave out, and
 whether a video is the right thing at all are yours, and you settle them for
 this round without asking.

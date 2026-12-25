@@ -129,6 +129,10 @@ const viewJs = `(() => {
   const mark = (t) => { const on = SPOTS.findLastIndex((s) => t >= s.t); names.forEach((w, i) => (i === on ? w.setAttribute('aria-current', 'true') : w.removeAttribute('aria-current'))); };
   fig.addEventListener('demo:time', (e) => { say(e.detail.t); mark(e.detail.t); });
   say(0); mark(0);
+  // As one leaf of a larger page: the page that frames this one pauses it
+  // with {view: 'pause'}, and is told the keys that are its own to act on.
+  addEventListener('message', (e) => { if (e.source === parent && e.data && e.data.view === 'pause') fig.dispatchEvent(new CustomEvent('demo:pause')); });
+  if (parent !== window) addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[0-9vV]$/.test(e.key)) parent.postMessage({ chip: 'key', key: e.key }, '*'); });
 })();`;
 const page = view
   ? `<!doctype html><html lang="${esc(lang || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>

@@ -60,7 +60,7 @@ node $V/render.mjs sheet scene/scene.html --every 4   # the whole video on one i
 node $V/check-captions.mjs scene/scene.html
 node $V/check-words.mjs --words <names that must not show> scene/scene.html
 node $V/render.mjs video scene/scene.html out/round.mp4
-node $P/scripts/view.mjs scene/ out/index.html        # the video as one page
+node $P/scripts/join.mjs scene/ <round.html> out/     # the video and the directions under one chip
 ```
 
 The scripts find `demo-video` beside this skill or at `--video-skill <dir>`.
@@ -76,16 +76,24 @@ would still get the difference.
 
 ## What goes out
 
-`scripts/view.mjs` makes the video as one self-contained page: the frame
-fills the page, with play, pause, seeking by chapter and full screen where
-the host allows it, and under 760 px the captions in the page's own type.
-There is a chapter for each direction in each moment, and a press on a
-direction's name in the side column goes to it; on a narrow screen the names
-are a line of words under the picture. The page follows its
-reader's theme, named in its address by the host (`…#app-theme=dark`) or
-else the system's, when the round was captured in several. The MP4 is for
-where a page cannot go. The live picker is offered beside the video as its
-own thing, at its own address, as `prototype` hands it over.
+One thing to open: a page with the picker's chip at the bottom, whose first
+leaf is the video and whose other leaves are the round's directions, live.
+`scripts/join.mjs <scene-dir> <round.html> <out-dir>` makes it as a directory
+(`index.html`, `video.html`, `round.html`). It opens on the video; a press on
+a direction, or its number key, shows the round at that direction in the
+whole window; the video pauses when left and is found where it was, and a
+direction stays as it was left. The chip is `prototype`'s, read from its
+`PICKER.md`, and the round is asked for nothing: its copy has its own chip
+hidden and hands the chip's keys up. The round has to be one self-contained
+file with that picker in it.
+
+The video leaf is `scripts/view.mjs`'s page, which also stands alone where
+only the video is wanted: the frame fills the page, with play, pause, seeking
+by chapter and full screen where the host allows it, a press on a direction's
+name in the side column going to it, and under 760 px the names and captions
+in the page's own type. Every leaf follows its reader's theme, named in the
+address by the host (`…#app-theme=dark`) or else the system's. The MP4 is for
+where a page cannot go.
 
 The scripts check what they can: reading times, forbidden words, and that
 the packed file loads nothing a strict host would refuse. They cannot tell

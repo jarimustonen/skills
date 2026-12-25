@@ -192,6 +192,7 @@ const demos = [...document.querySelectorAll('[data-demo], [data-demo-srcdoc]')].
   }
   // A page may send the demo to a moment: fig.dispatchEvent(new CustomEvent('demo:goto', { detail: { t } })).
   fig.addEventListener('demo:goto', (e) => { big.hidden = true; d.t = e.detail.t; d.play(e.detail.t); });
+  fig.addEventListener('demo:pause', () => d.pause());
   if (!canFs()) fsBtn.hidden = true;
   big.hidden = false;
   big.addEventListener('click', () => {
